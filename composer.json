@@ -3,7 +3,7 @@
     "description": "Medan Bisser membership ERP",
     "type": "project",
     "require": {
-        "php": ">=8.5",
+        "php": ">=8.6",
         "ext-ctype": "*",
         "ext-exif": "*",
         "ext-gd": "*",

@@ -11,16 +11,18 @@ final class Utilities {
 		return bin2hex(random_bytes(16));
 	}
 
-	static function encrypt_password(string $password): string { return password_hash($password, PASSWORD_ARGON2ID); }
+	static function encrypt_password(#[\SensitiveParameter] string $password): string { return password_hash($password, PASSWORD_ARGON2ID); }
 
 	static function var_dump(mixed $variable): never { ob_end_clean(); echo '<pre>'; var_dump($variable); exit; }
 
 	static function slugify(string $text): string {
-		$text = preg_replace('~[^\\pL\d]+~u', '-', $text) ?? '';
-		$text = trim($text, '-');
-		$text = iconv('utf-8', 'us-ascii//TRANSLIT', $text) ?: '';
-		$text = strtolower($text);
-		return preg_replace('~[^-\w]+~', '', $text) ?: 'n-a';
+		return $text
+			|> (fn(string $s): string => preg_replace('~[^\\pL\d]+~u', '-', $s) ?? '')
+			|> trim(?, '-')
+			|> (fn(string $s): string => iconv('utf-8', 'us-ascii//TRANSLIT', $s) ?: '')
+			|> strtolower(...)
+			|> preg_replace('~[^-\w]+~', '', ?)
+			?: 'n-a';
 	}
 
 	/** Zero-pads a member ID to 3 digits (e.g. 7 => "007"). */

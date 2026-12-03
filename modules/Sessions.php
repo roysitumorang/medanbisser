@@ -1,12 +1,12 @@
 <?php
 
 class Sessions extends Application {
-	function new($get, $post, $files) {
+	function new(array $get, array $post, array $files): void {
 		!empty($_SESSION['user_id']) && Utilities::redirect_to('home');
 		$this->_form($get, $post, $files);
 	}
 
-	function create($get, $post, $files) {
+	function create(array $get, #[\SensitiveParameter] array $post, array $files): void {
 		if (!empty($post['login']) && !empty($post['password'])) {
 			$stmt = $this->_db->prepare('SELECT id, "hash" FROM users WHERE (id::text = ? OR email = ?) AND resign IS NULL');
 			$stmt->execute([$post['login'], $post['login']]);
@@ -18,18 +18,18 @@ class Sessions extends Application {
 				Utilities::redirect_to('home');
 			}
 		}
-		$this->_alert = ['type' => 'danger', 'message' => _('incorrect email and / or password, please try again')];
+		$this->_alert = Alert::danger(_('incorrect email and / or password, please try again'));
 		$this->_form($get, $post, $files);
 	}
 
-	function destroy($get, $post, $files) {
+	function destroy(array $get, array $post, array $files): void {
 		$_SESSION = ['locale' => $_SESSION['locale'] ?? null];
 		session_destroy();
 		Utilities::redirect_to('home');
 	}
 
 	private function _form($get, $post, $files) {
-		$this->_content .=
+		$this->content .=
 		$this->_get_form_notification() .
 		'<h1>&nbsp;</h1>
 		<form action="' . Utilities::link_to('sessions/create') . '" method="POST" role="form" class="form-horizontal">
@@ -57,11 +57,11 @@ class Sessions extends Application {
 		</form>';
 	}
 
-	function show($get, $post, $files) {
+	function show(array $get, array $post, array $files): void {
 		$user = $this->_current_user();
 		$last_login = new DateTime($user->last_login ?: 'now');
 		$id = Utilities::pad_id($user->id);
-		$this->_content .=
+		$this->content .=
 			$this->_get_form_notification() .
 			"<table class=\"table table-striped table-hover table-condensed\">
 				<tbody>
@@ -129,14 +129,14 @@ class Sessions extends Application {
 					</tr>";
 		if ($user->last_password_change) {
 			$last_password_change = new DateTime($user->last_password_change);
-			$this->_content .= "
+			$this->content .= "
 					<tr>
 						<td class=\"text-right\">" . _('Last Password Change') . "</td>
 						<td>" . _('Date') . ' ' . $this->_date_formatter->format($last_password_change) . ' , ' . _('Hour') . ' ' . $last_password_change->format('H:i') . "</td>
 					</tr>";
 		}
 
-		$this->_content .= "
+		$this->content .= "
 				</tbody>
 			</table>
 			<div class=\"form-group\">" .
@@ -144,12 +144,12 @@ class Sessions extends Application {
 			"</div>";
 	}
 
-	function edit($get, $post, $files) {
+	function edit(array $get, array $post, array $files): void {
 		$this->_password_form($get, $post, $files);
 	}
 
 	private function _password_form($get, $post, $files) {
-		$this->_content .=
+		$this->content .=
 		$this->_get_form_notification() .
 		'<h1>&nbsp;</h1>
 		<form action="' . Utilities::link_to('sessions/mine/update') . '" method="POST" role="form" class="form-horizontal">
@@ -186,7 +186,7 @@ class Sessions extends Application {
 		</form>';
 	}
 
-	function update($get, $post, $files) {
+	function update(array $get, #[\SensitiveParameter] array $post, array $files): void {
 		$user = $this->_current_user();
 		if (empty($post['new_password'])) {
 			$this->_error_messages['new_password'] = _('is blank');
@@ -211,11 +211,11 @@ class Sessions extends Application {
 					, 'last_password_change' => $this->_now->format('Y-m-d H:i:s')
 					, 'id' => $user->id]);
 				$this->_db->exec('REFRESH MATERIALIZED VIEW mv_users');
-				$this->_alert = ['type' => 'success', 'message' => _('Password changed successfully, please logout and login to apply the new password')];
+				$this->_alert = Alert::success(_('Password changed successfully, please logout and login to apply the new password'));
 				Utilities::redirect_to('sessions/mine');
 			}
 		}
-		$this->_alert = ['type' => 'danger', 'message' => _('Password changed unsuccessfully')];
+		$this->_alert = Alert::danger(_('Password changed unsuccessfully'));
 		$this->_password_form($get, $post, $files);
 	}
 

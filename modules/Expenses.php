@@ -1,12 +1,13 @@
 <?php
 
 class Expenses extends Application {
-	function __construct($db, $route) {
+	function __construct(PDO $db, array $route) {
 		parent::__construct($db, $route);
 		$this->_order_fields = $this->_cached('expenses_order_fields', fn() => ['Tanggal' => 'dot DESC']);
 	}
 
-	function index($get, $post, $files) {
+	#[\Override]
+	function index(array $get, array $post, array $files): void {
 		parent::index($get, $post, $files);
 		$params = [];
 		if (!empty($get['q'])) {
@@ -15,15 +16,15 @@ class Expenses extends Application {
 		}
 		$this->_paginate($get, Utilities::link_to('expenses'), $params, 'id, dot, description, amount');
 
-		$this->_content .= '
+		$this->content .= '
 			<h2 class="navbar-form navbar-left"><i class="fa fa-shopping-basket">&nbsp;</i> ' . ngettext('Expense', 'Expenses', 2) . '</h2>
 			<form method="GET" action="' . Utilities::link_to('expenses') . '" class="navbar-form navbar-right" role="search" onsubmit="(\'' . _('Search') . '\'==$(\'[name=q\').val())&amp;&amp;$(\'[name=q]\').val(\'\')">
 				<input type="text" name="q" value="' . htmlspecialchars($get['q'] ?? '') . '" class="form-control" placeholder="' . _('Search') . '">
 				<button type="submit" class="btn btn-default"><i class="fa fa-search">&nbsp;</i> ' . _('Search') . '</button>';
 
-		$this->_content .= $this->_allowed_to_access_link('Expenses', 'new') ? '<a type="button" href="' . Utilities::link_to('expenses/new') . '" class="btn btn-default"><i class="fa fa-user-plus">&nbsp;</i> ' . _('New') . '</a>' : '';
+		$this->content .= $this->_allowed_to_access_link('Expenses', 'new') ? '<a type="button" href="' . Utilities::link_to('expenses/new') . '" class="btn btn-default"><i class="fa fa-user-plus">&nbsp;</i> ' . _('New') . '</a>' : '';
 
-		$this->_content .= '
+		$this->content .= '
 			</form>
 			<div class="clearfix"></div>' .
 			$this->_pagination .
@@ -39,7 +40,7 @@ class Expenses extends Application {
 				<tbody>';
 
 		foreach ($this->_rows as $row) {
-			$this->_content .=
+			$this->content .=
 					"<tr class=\"text-nowrap\">
 						<td class=\"text-right\">" . $this->_date_formatter->format(new DateTime($row->dot)) . "</td>
 						<td>{$row->description}</td>
@@ -50,18 +51,18 @@ class Expenses extends Application {
 					</tr>";
 		}
 
-		$this->_content .=<<<CONTENT
+		$this->content .=<<<CONTENT
 				</tbody>
 			</table>
 			$this->_pagination
 CONTENT;
 	}
 
-	function new($get, $post, $files) {
+	function new(array $get, array $post, array $files): void {
 		$this->_form($get, $post, Utilities::link_to('expenses/create'));
 	}
 
-	function create($get, $post, $files) {
+	function create(array $get, array $post, array $files): void {
 		$this->_validate($post, $files);
 		$original_post = $post;
 		if ($this->_error_messages) {
@@ -69,13 +70,13 @@ CONTENT;
 			return;
 		}
 		krsort($post['dot']);
-		$dot = (new DateTime(implode('-', $post['dot'])))->format('Y-m-d');
+		$dot = new DateTime(implode('-', $post['dot']))->format('Y-m-d');
 		$id = parent::_db_insert('expenses', array_merge($post, ['dot' => $dot]));
-		$this->_alert = ['type' => 'success', 'message' => _('Expense created successfully')];
+		$this->_alert = Alert::success(_('Expense created successfully'));
 		Utilities::redirect_to("expenses/$id/edit");
 	}
 
-	function edit($get, $post, $files) {
+	function edit(array $get, array $post, array $files): void {
 		$expense = $this->_prepare_data();
 		foreach ($expense as $k => $v) {
 			if (isset($post[$k])) continue;
@@ -88,23 +89,23 @@ CONTENT;
 		$this->_form($get, $post, Utilities::link_to("expenses/$expense->id/update"));
 	}
 
-	function update($get, $post, $files) {
+	function update(array $get, array $post, array $files): void {
 		$expense = $this->_prepare_data();
 		$this->_validate($post, $files);
 		if ($this->_error_messages) {
-			$this->_alert = ['type' => 'danger', 'message' => _('Record invalid')];
+			$this->_alert = Alert::danger(_('Record invalid'));
 			$this->_form($get, $post, Utilities::link_to("expenses/$expense->id/update"));
 			return;
 		}
 		krsort($post['dot']);
-		$dot = (new DateTime(implode('-', $post['dot'])))->format('Y-m-d');
+		$dot = new DateTime(implode('-', $post['dot']))->format('Y-m-d');
 		parent::_db_update('expenses', array_merge($post, ['dot' => $dot]));
-		$this->_alert = ['type' => 'success', 'message' => _('Expense updated successfully')];
+		$this->_alert = Alert::success(_('Expense updated successfully'));
 		Utilities::redirect_to("expenses/$expense->id/edit");
 	}
 
 	private function _form($get, $post, $action) {
-		$this->_content .=
+		$this->content .=
 		'<h2 class="navbar-form navbar-left"><i class="fa fa-shopping-basket">&nbsp;</i> ' . ngettext('Expense', 'Expenses', 1) . '</h2>
 		<div class="clearfix"></div>' .
 		$this->_get_form_notification() .
@@ -118,24 +119,22 @@ CONTENT;
 					<select class="form-control" id="dot_day" name="dot[day]">
 						<option value="">&raquo;</option>';
 					foreach (range(1, 31) as $i) {
-						$d = $i < 10 ? '0' . $i : $i;
-						$this->_content .= '<option value="' . $d . '"' . ($d == ($post['dot']['day'] ?? '') ? ' selected' : '') . '>' . $d . '</option>';
+						$d = sprintf('%02d', $i);
+						$this->content .= '<option value="' . $d . '"' . ($d == ($post['dot']['day'] ?? '') ? ' selected' : '') . '>' . $d . '</option>';
 					}
-					$this->_content .= '
+					$this->content .= '
 					</select> - <select class="form-control" id="dot_month" name="dot[month]">
 						<option value="">&raquo;</option>';
-					foreach (['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'] as $k => $v) {
-						$m = $k + 1;
-						$m < 10 && $m = '0' . $m;
-						$this->_content .= '<option value="' . $m . '"' . ($m == ($post['dot']['month'] ?? '') ? ' selected' : '') . '>' . $v . '</option>';
+					foreach ($this->_month_names() as $m => $v) {
+						$this->content .= '<option value="' . $m . '"' . ($m == ($post['dot']['month'] ?? '') ? ' selected' : '') . '>' . $v . '</option>';
 					}
-					$this->_content .= '
+					$this->content .= '
 					</select> - <select class="form-control" id="dot_year" name="dot[year]">
 						<option value="">&raquo;</option>';
 					foreach (range(2013, $this->_now->format('Y')) as $i) {
-						$this->_content .= '<option value="' . $i . '"' . ($i == ($post['dot']['year'] ?? '') ? ' selected' : '') . '>' . $i++ . '</option>';
+						$this->content .= '<option value="' . $i . '"' . ($i == ($post['dot']['year'] ?? '') ? ' selected' : '') . '>' . $i . '</option>';
 					}
-					$this->_content .= '
+					$this->content .= '
 					</select>
 					<span class="help-block' . ($this->_err('dot') ? ' text-danger' : '') . '">' . $this->_err('dot') . '</span>
 				</div>
@@ -181,7 +180,7 @@ CONTENT;
 			$this->_error_messages['amount'] = _('is invalid');
 		}
 		empty($post['description']) && $this->_error_messages['description'] = _('is blank');
-		$this->_error_messages && $this->_alert = ['type' => 'danger', 'message' => _('Record invalid')];
+		$this->_error_messages && $this->_alert = Alert::danger(_('Record invalid'));
 	}
 
 	private function _prepare_data() {

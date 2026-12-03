@@ -14,6 +14,7 @@ $db = new PDO('pgsql:dbname=medanbisser_erp', 'postgres', 'tR1adpass#', [
 ]);
 require 'Utilities.php';
 require 'Session.php';
+require 'Enums.php'; // before session_start(): the session may hold an Alert object
 new Session($db);
 session_start();
 const LOCALES = ['id_ID' => 'Bahasa Indonesia', 'en_US' => 'English'];
@@ -22,34 +23,24 @@ $locale  = &$_SESSION['locale'];
 if (!in_array($locale, $locales, true)) {
 	$locale = $locales[0];
 }
+unset($_SESSION['role_permissions']); // stored by older versions; permissions now come from Role
 $user_id = $_SESSION['user_id'] ?? null;
 if ($user_id) {
 	$stmt = $db->prepare('SELECT r.name FROM users u JOIN roles r ON u.role_id = r.id WHERE u.id = ?');
 	$stmt->execute([$user_id]);
-	define('ROLE', $stmt->fetchColumn() ?: 'Anonymous');
+	define('ROLE', Role::fromName($stmt->fetchColumn()));
 } else {
-	define('ROLE', 'Anonymous');
+	define('ROLE', Role::Anonymous);
 }
-$routes = require 'Routes.php';
-$_SESSION['role_permissions'] = (require 'Role_Permissions.php')[ROLE] ?? [];
-$route          = null;
+$routes         = require 'Routes.php';
 $request_method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-$request_uri    = explode('?', $_SERVER['REQUEST_URI'] ?? '/', 2)[0];
-foreach ($routes as $item) {
-	if ($request_method === $item['request_method'] && preg_match($item['url'], $request_uri, $param)) {
-		$route = [
-			'controller' => $item['controller'],
-			'method'     => $item['method'],
-			'param'      => $param,
-		];
-		break;
-	}
+$request_uri    = Uri\Rfc3986\Uri::parse($_SERVER['REQUEST_URI'] ?? '/')?->getPath() ?: '/';
+$route          = ['controller' => 'Posts', 'method' => 'show', 'param' => ['alias' => '404']];
+$match          = array_find($routes, fn(array $item): bool => $item['request_method'] === $request_method && preg_match($item['url'], $request_uri));
+if ($match) {
+	preg_match($match['url'], $request_uri, $param);
+	$route = ['controller' => $match['controller'], 'method' => $match['method'], 'param' => $param];
 }
-$route ??= [
-	'controller' => 'Posts',
-	'method'     => 'show',
-	'param'      => ['alias' => '404'],
-];
 $route_locale = $route['param']['locale'] ?? null;
 if (in_array($route_locale, $locales, true) && $locale !== $route_locale) {
 	$locale = $route_locale;
@@ -59,12 +50,8 @@ setlocale(LC_ALL, $locale . '.utf8');
 bindtextdomain($locale, __DIR__ . '/locales');
 bind_textdomain_codeset($locale, 'UTF-8');
 textdomain($locale);
-if (!in_array($route['method'], $_SESSION['role_permissions'][$route['controller']] ?? [], true)) {
-	$route = [
-		'controller' => 'Posts',
-		'method'     => 'show',
-		'param'      => ['alias' => '403'],
-	];
+if (!ROLE->can($route['controller'], $route['method'])) {
+	$route = ['controller' => 'Posts', 'method' => 'show', 'param' => ['alias' => '403']];
 }
 $file       = "modules/{$route['controller']}.php";
 $content    = '';
@@ -79,8 +66,8 @@ if (file_exists($file)) {
 	$module = new $class($db, $route);
 	if ($module instanceof Application && method_exists($module, $method)) {
 		$module->$method($_GET, $_POST, $_FILES);
-		$content    = $module->get_content();
-		$javascript = $module->get_javascript();
+		$content    = $module->content;
+		$javascript = $module->javascript;
 		$login_menu = $module->get_right_menu();
 	}
 }

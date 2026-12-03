@@ -1,12 +1,13 @@
 <?php
 
 class Users extends Application {
-	function __construct($db, $route) {
+	function __construct(PDO $db, array $route) {
 		parent::__construct($db, $route);
 		$this->_order_fields = $this->_cached('users_order_fields', fn() => ['Nama' => 'full_name', 'Umur' => 'age', 'Nomor ID' => 'id']);
 	}
 
-	function index($get, $post, $files) {
+	#[\Override]
+	function index(array $get, array $post, array $files): void {
 		parent::index($get, $post, $files);
 		$params = [];
 		if (!empty($get['q'])) {
@@ -16,7 +17,7 @@ class Users extends Application {
 		}
 		$this->_paginate($get, Utilities::link_to('users'), $params, 'id, full_name, age, "join", years, status, months_of_debt, debt, last_pay_period, paid');
 
-		$this->_content .=
+		$this->content .=
 			"<h2 class=\"navbar-form navbar-left\"><i class=\"fa fa-group\">&nbsp;</i> " . ngettext('User', 'Users', 2) . "</h2>
 			<form method=\"GET\" action=\"" . Utilities::link_to('users') . "\" class=\"navbar-form navbar-right\" role=\"search\" onsubmit=\"('" . _('ID / Name') . "'==$('[name=q]').val())&amp;&amp;$('[name=q]').val('')\">
 				<input type=\"text\" name=\"q\" value=\"" . htmlspecialchars($get['q'] ?? '') . "\" class=\"form-control\" placeholder=\"" . _('ID / Name') . "\">
@@ -42,7 +43,7 @@ class Users extends Application {
 
 		foreach ($this->_rows as $row) {
 			$id = Utilities::pad_id($row->id);
-			$this->_content .= "
+			$this->content .= "
 					<tr>
 						<td class=\"text-center\">$id</td>
 						<td class=\"text-nowrap\">$row->full_name</td>
@@ -58,7 +59,7 @@ class Users extends Application {
 					</tr>";
 		}
 
-		$this->_content .=<<<CONTENT
+		$this->content .=<<<CONTENT
 				</tbody>
 			</table>
 			$this->_pagination
@@ -66,13 +67,13 @@ class Users extends Application {
 CONTENT;
 	}
 
-	function show($get, $post, $files) {
+	function show(array $get, array $post, array $files): void {
 		$user = $this->_prepare_data();
 		$id = Utilities::pad_id($user->id);
 		$dob = $user->dob ? $this->_date_formatter->format(new DateTime($user->dob)) : '-';
 		$poj = $this->_format_period($user->join) ?: '-';
 		$pop = $this->_format_period($user->permanent) ?: '-';
-		$this->_content .=
+		$this->content .=
 			$this->_get_form_notification() .
 			"<table class=\"table table-striped table-hover table-condensed\">
 				<tbody>
@@ -140,11 +141,11 @@ CONTENT;
 			</div>";
 	}
 
-	function new($get, $post, $files) {
+	function new(array $get, array $post, array $files): void {
 		$this->_form($get, $post, Utilities::link_to('users/create'));
 	}
 
-	function create($get, $post, $files) {
+	function create(array $get, array $post, array $files): void {
 		$this->_validate($post, $files);
 		$original_post = $post;
 		if ($this->_error_messages) {
@@ -153,7 +154,7 @@ CONTENT;
 		}
 		$post['hash'] = Utilities::encrypt_password('Sementara1');
 		krsort($post['dob']);
-		$post['dob'] = (new DateTime(implode('-', $post['dob'])))->format('Y-m-d');
+		$post['dob'] = new DateTime(implode('-', $post['dob']))->format('Y-m-d');
 		$period = [];
 		$period['join'] = DateTime::createFromFormat('!Ym', $post['join'])->format('Ym');
 		$period['permanent'] = !empty($post['permanent']) ? DateTime::createFromFormat('!Ym', $post['permanent'])->format('Ym') : null;
@@ -161,11 +162,11 @@ CONTENT;
 		$id = parent::_db_insert('users', array_merge($post, $period));
 		$this->_process_photo($files, Utilities::pad_id($id));
 		$this->_db->exec('REFRESH MATERIALIZED VIEW mv_users');
-		$this->_alert = ['type' => 'success', 'message' => _('User created successfully')];
+		$this->_alert = Alert::success(_('User created successfully'));
 		Utilities::redirect_to("users/$id/edit");
 	}
 
-	function edit($get, $post, $files) {
+	function edit(array $get, array $post, array $files): void {
 		$user = $this->_prepare_data();
 		foreach ($user as $k => $v) {
 			if (isset($post[$k])) continue;
@@ -178,11 +179,11 @@ CONTENT;
 		$this->_form($get, $post, Utilities::link_to("users/$user->id/update"));
 	}
 
-	function update($get, $post, $files) {
+	function update(array $get, array $post, array $files): void {
 		$user = $this->_prepare_data();
 		$this->_validate($post, $files);
 		if ($this->_error_messages) {
-			$this->_alert = ['type' => 'danger', 'message' => _('Record invalid')];
+			$this->_alert = Alert::danger(_('Record invalid'));
 			foreach ($user as $k => $v) {
 				!isset($post[$k]) && $post[$k] = $v;
 			}
@@ -190,7 +191,7 @@ CONTENT;
 			return;
 		}
 		krsort($post['dob']);
-		$post['dob'] = (new DateTime(implode('-', $post['dob'])))->format('Y-m-d');
+		$post['dob'] = new DateTime(implode('-', $post['dob']))->format('Y-m-d');
 		$period = [
 			'join' => DateTime::createFromFormat('!Ym', $post['join'])->format('Ym')
 			, 'permanent' => !empty($post['permanent']) ? DateTime::createFromFormat('!Ym', $post['permanent'])->format('Ym') : null
@@ -199,13 +200,13 @@ CONTENT;
 		parent::_db_update('users', array_merge($post, $period));
 		$this->_process_photo($files, Utilities::pad_id($user->id));
 		$this->_db->exec('REFRESH MATERIALIZED VIEW mv_users');
-		$this->_alert = ['type' => 'success', 'message' => _('User updated successfully')];
+		$this->_alert = Alert::success(_('User updated successfully'));
 		Utilities::redirect_to("users/$user->id");
 	}
 
 	private function _form($get, $post, $action) {
 		$id = Utilities::pad_id($this->_param['id']);
-		$this->_content .=
+		$this->content .=
 		'<h2 class="navbar-form navbar-left"><i class="fa fa-' . ($this->_param['id'] ? 'user' : 'user-plus') . '">&nbsp;</i> ' . _('User') . '</h2>
 		<div class="clearfix"></div>' .
 		$this->_get_form_notification() .
@@ -250,24 +251,22 @@ CONTENT;
 					<select class="form-control" id="dob_day" name="dob[day]">
 						<option value="">&raquo;</option>';
 					foreach (range(1, 31) as $i) {
-						$d = $i < 10 ? '0' . $i : $i;
-						$this->_content .= '<option value="' . $d . '"' . ($d == ($post['dob']['day'] ?? '') ? ' selected' : '') . '>' . $d . '</option>';
+						$d = sprintf('%02d', $i);
+						$this->content .= '<option value="' . $d . '"' . ($d == ($post['dob']['day'] ?? '') ? ' selected' : '') . '>' . $d . '</option>';
 					}
-					$this->_content .= '
+					$this->content .= '
 					</select> - <select class="form-control" id="dob_month" name="dob[month]">
 						<option value="">&raquo;</option>';
-					foreach (['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'] as $k => $v) {
-						$m = $k + 1;
-						$m < 10 && $m = '0' . $m;
-						$this->_content .= '<option value="' . $m . '"' . ($m == ($post['dob']['month'] ?? '') ? ' selected' : '') . '>' . $v . '</option>';
+					foreach ($this->_month_names() as $m => $v) {
+						$this->content .= '<option value="' . $m . '"' . ($m == ($post['dob']['month'] ?? '') ? ' selected' : '') . '>' . $v . '</option>';
 					}
-					$this->_content .= '
+					$this->content .= '
 					</select> - <select class="form-control" id="dob_year" name="dob[year]">
 						<option value="">&raquo;</option>';
 					foreach (range(1970, $this->_now->format('Y') - 10) as $i) {
-						$this->_content .= '<option value="' . $i . '"' . ($i == ($post['dob']['year'] ?? '') ? ' selected' : '') . '>' . $i++ . '</option>';
+						$this->content .= '<option value="' . $i . '"' . ($i == ($post['dob']['year'] ?? '') ? ' selected' : '') . '>' . $i . '</option>';
 					}
-					$this->_content .= '
+					$this->content .= '
 					</select>
 					<span class="help-block' . ($this->_err('dob') ? ' text-danger' : '') . '">' . _('Date of Birth') . ' ' . $this->_err('dob') . '</span>
 				</div>
@@ -339,9 +338,9 @@ CONTENT;
 				</div>
 				<div class="col-sm-2' . ($this->_err('role_id') ? ' has-error error' : '') . '">';
 				foreach ($this->_db->query("SELECT id, name FROM roles WHERE name <> 'Anonymous'") as $row) {
-					$this->_content .= '<div class="radio"><label><input type="radio" name="role_id" value="' . $row['id'] . '"' . ($row['id'] == ($post['role_id'] ?? '') ? ' checked' : '') . '> ' . $row['name'] . '</label></div><br>';
+					$this->content .= '<div class="radio"><label><input type="radio" name="role_id" value="' . $row['id'] . '"' . ($row['id'] == ($post['role_id'] ?? '') ? ' checked' : '') . '> ' . $row['name'] . '</label></div><br>';
 				}
-				$this->_content .=
+				$this->content .=
 					'<span class="help-block' . ($this->_err('role_id') ? ' text-danger' : '') . '">' . $this->_err('role_id') . '</span>
 				</div>
 			</div>
@@ -356,9 +355,9 @@ CONTENT;
 						if ($k > $current_period) {
 							break;
 						}
-						$this->_content .= "<option value=\"$k\"" . ($k == ($post['join'] ?? '') ? ' selected' : '') . ">$v</option>";
+						$this->content .= "<option value=\"$k\"" . ($k == ($post['join'] ?? '') ? ' selected' : '') . ">$v</option>";
 					}
-					$this->_content .= '
+					$this->content .= '
 					</select>
 					<span class="help-block' . ($this->_err('join') ? ' text-danger' : '') . '">' . _('Join') . ' ' . $this->_err('join') . '</span>
 				</div>
@@ -369,10 +368,10 @@ CONTENT;
 						if ($k > $current_period) {
 							break;
 						}
-						$this->_content .= "<option value=\"$k\"" . ($k == ($post['permanent'] ?? '') ? ' selected' : '') . ">$v</option>";
+						$this->content .= "<option value=\"$k\"" . ($k == ($post['permanent'] ?? '') ? ' selected' : '') . ">$v</option>";
 					}
 
-					$this->_content .= '
+					$this->content .= '
 					</select>
 					<span class="help-block' . ($this->_err('permanent') ? ' text-danger' : '') . '">' . _('Permanent') . ' ' . $this->_err('permanent') . '</span>
 				</div>
@@ -383,10 +382,10 @@ CONTENT;
 						if ($k > $current_period) {
 							break;
 						}
-						$this->_content .= "<option value=\"$k\"" . ($k == ($post['resign'] ?? '') ? ' selected' : '') . ">$v</option>";
+						$this->content .= "<option value=\"$k\"" . ($k == ($post['resign'] ?? '') ? ' selected' : '') . ">$v</option>";
 					}
 
-					$this->_content .= '
+					$this->content .= '
 					</select>
 					<span class="help-block' . ($this->_err('resign') ? ' text-danger' : '') . '">' . _('Resign') . ' ' . $this->_err('resign') . '</span>
 				</div>
@@ -494,7 +493,7 @@ CONTENT;
 		}
 
 		if ($this->_error_messages) {
-			$this->_alert = ['type' => 'danger', 'message' => _('Record invalid')];
+			$this->_alert = Alert::danger(_('Record invalid'));
 		}
 	}
 
@@ -503,7 +502,7 @@ CONTENT;
 		$stmt->execute([$this->_param['id']]);
 		$user = $stmt->fetchObject();
 		if (!$user) {
-			$this->_alert = ['type' => 'danger', 'message' => sprintf(_('User with ID %s is not found'), $this->_param['id'])];
+			$this->_alert = Alert::danger(sprintf(_('User with ID %s is not found'), $this->_param['id']));
 			Utilities::redirect_to('users');
 		}
 		return $user;
@@ -536,8 +535,9 @@ CONTENT;
 		if (!$src) {
 			return;
 		}
-		$new_width  = max(1, (int) round($new_width));
-		$new_height = max(1, (int) round($new_height));
+		// Never zero, never larger than the requested box.
+		$new_width  = clamp((int) round($new_width), min: 1, max: $w);
+		$new_height = clamp((int) round($new_height), min: 1, max: $h);
 		$dst = imagecreatetruecolor($new_width, $new_height);
 		imagecopyresampled($dst, $src, 0, 0, 0, 0, $new_width, $new_height, $width, $height);
 		imageinterlace($dst, true);

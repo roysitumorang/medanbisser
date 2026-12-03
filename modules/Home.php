@@ -1,15 +1,18 @@
 <?php
 
 class Home extends Application {
-	function index($get, $post, $files) {
+	#[\Override]
+	function index(array $get, array $post, array $files): void {
 		if (empty($_SESSION['user_id'])) {
-			return $this->_form($get, $post, $files);
+			$this->_form($get, $post, $files);
+			return;
 		}
 		$stmt = $this->_db->prepare('SELECT * FROM mv_users WHERE id = ?');
 		$stmt->execute([$_SESSION['user_id']]);
 		$user = $stmt->fetchObject();
 		if (!$user) {
-			return $this->_form($get, $post, $files);
+			$this->_form($get, $post, $files);
+			return;
 		}
 		$missing_datas = [];
 		empty($user->alias) && $missing_datas[] = _('Alias');
@@ -27,7 +30,7 @@ class Home extends Application {
 		$cash = $this->_db->query("SELECT (SELECT SUM(10000 + CASE WHEN dop >= '2014-05-01' AND DATE_FORMAT(dop, '%Y%m')::bigint > period_id THEN 2500 ELSE 0 END) FROM cashes) AS gross_amount, (SELECT COALESCE(SUM(amount), 0) AS amount FROM expenses) AS expense")->fetchObject();
 		$period = $this->_period_formatter->format($this->_now);
 
-		$this->_content .= '
+		$this->content .= '
 				<h2 class="navbar-form navbar-left"><i class="fa fa-home">&nbsp;</i>&nbsp;' . sprintf(_('Welcome %s'), '<a href="' . Utilities::link_to('sessions/mine') . '">&nbsp;' . $user->full_name . '</a>') . '</h2>
 				<table class="table table-striped">
 					<tr>
@@ -50,13 +53,13 @@ class Home extends Application {
 					</tr>';
 
 		if (password_verify('Sementara1', rtrim((string) $user->hash))) {
-			$this->_content .= '
+			$this->content .= '
 					<tr>
 						<td colspan="3" class="blink">' . sprintf(_('Currently you still use standard password. For security purpose, please click %shere%s to change it'), '&nbsp;<a href="' . Utilities::link_to('sessions/mine/edit') . '">', '</a>&nbsp;') . '.</td>
 					</tr>';
 		}
 
-		$this->_content .=
+		$this->content .=
 					'<tr>
 						<td>' . sprintf(_('Your cash of %s status'), $period) . '</td>
 						<td>:</td>
@@ -68,7 +71,7 @@ class Home extends Application {
 					</tr>';
 
 		if ($missing_datas) {
-			$this->_content .= '
+			$this->content .= '
 					<tr>
 						<td>Biodata</td>
 						<td>:</td>
@@ -76,34 +79,34 @@ class Home extends Application {
 							' . _('The following fields are still missing, please submit the datas to The Administrators to get the ID card') . '.
 							<ul>';
 
-			foreach ($missing_datas as $m) { $this->_content .= "<li>$m</li>"; }
+			foreach ($missing_datas as $m) { $this->content .= "<li>$m</li>"; }
 
-			$this->_content .=
+			$this->content .=
 							'</ul>
 						</td>
 					</tr>';
 		}
 
-		$this->_content .= '</table>';
-		$this->_javascript .= '!function blink(selector){$(selector).fadeOut("slow",function(){$(this).fadeIn("slow",blink(this))})}(".blink")';
+		$this->content .= '</table>';
+		$this->javascript .= '!function blink(selector){$(selector).fadeOut("slow",function(){$(this).fadeIn("slow",blink(this))})}(".blink")';
 	}
 
-	function search($get, $post, $files) {
+	function search(array $get, array $post, array $files): void {
 		$this->_form($get, $post, $files);
 		$id = (string) ($get['id'] ?? '');
 		if (!preg_match('/^\d{3}$/', $id)) {
-			$this->_content .= '<div class="alert alert-warning">' . _('Please fill the search form above with 3 digits of ID number printed on ID card') . '.</div>';
+			$this->content .= '<div class="alert alert-warning">' . _('Please fill the search form above with 3 digits of ID number printed on ID card') . '.</div>';
 			return;
 		}
 		$stmt = $this->_db->prepare('SELECT id, full_name, resign FROM mv_users WHERE id = ?');
 		$stmt->execute([(int) $id]);
 		$user = $stmt->fetchObject();
 		if (!$user) {
-			$this->_content .= '<div class="alert alert-danger">' . sprintf(_('Medan Bisser member with ID %s is not found'), $id) . '.</div>';
+			$this->content .= '<div class="alert alert-danger">' . sprintf(_('Medan Bisser member with ID %s is not found'), $id) . '.</div>';
 			return;
 		}
 		$resign = $this->_format_period($user->resign);
-		$this->_content .= '<div class="alert alert-success">' . sprintf(_('Medan Bisser member with ID %s is found, the detail is as follow'), $id) . ' :</div>
+		$this->content .= '<div class="alert alert-success">' . sprintf(_('Medan Bisser member with ID %s is found, the detail is as follow'), $id) . ' :</div>
 		<table class="table">
 			<tr>
 				<td rowspan="2"><img src="/images/photos/' . (file_exists("images/photos/{$id}-md.jpg") ? $id : 'anonymous') . '-md.jpg"></td>
@@ -117,11 +120,11 @@ class Home extends Application {
 				<td>' . ($resign ? '<i class="fa fa-close">&nbsp;</i> ' . sprintf(_("Resign as of %s. All of his activities are completely out of Medan Bisser's responsibility"), $resign) : '<i class="fa fa-check-circle">&nbsp;</i> ' . _('is active')) . '.</td>
 			</tr>
 		</table>';
-		!$resign && $this->_content .= '<p>' . _("If you have complaint regarding our activities, please don't hesitate to let us know by sending email to info@medanbisser.com, thank you") . '</p>';
+		!$resign && $this->content .= '<p>' . _("If you have complaint regarding our activities, please don't hesitate to let us know by sending email to info@medanbisser.com, thank you") . '</p>';
 	}
 
 	private function _form($get, $post, $files) {
-		$this->_content .= '
+		$this->content .= '
 		<h2>' . _('Welcome to') . '&nbsp;<strong>www.medanbisser.com</strong></h2>
 		<p>
 			' . _("For your information, official member of Medan Bisser has an ID card and should show it before doing activities") . '.<br>
