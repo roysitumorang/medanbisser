@@ -5,9 +5,10 @@ abstract class Application {
 	protected string $_controller;
 	protected string $_method;
 	protected array $_param;
-	protected string $_content    = '';
+	/** Page body and inline script, readable by index.php but only written by modules. */
+	public protected(set) string $content    = '';
+	public protected(set) string $javascript = '';
 	protected string $_pagination = '';
-	protected string $_javascript = '';
 	protected string $_query      = '';
 	protected string $_order_by   = '';
 	protected array $_order_fields = [];
@@ -17,7 +18,7 @@ abstract class Application {
 	protected int $_page   = 1;
 	protected int $_offset = 0;
 	protected ?array $_error_messages = [];
-	protected ?array $_alert = [];
+	protected ?Alert $_alert = null;
 	protected array $_select_period_options = [];
 	protected array $_periods = [];
 	protected DateTime $_now;
@@ -25,6 +26,7 @@ abstract class Application {
 	protected IntlDateFormatter $_datetime_formatter;
 	protected IntlDateFormatter $_period_formatter;
 	protected IntlDateFormatter $_month_formatter;
+	protected IntlDateFormatter $_month_name_formatter;
 
 	function __construct(PDO $db, array $route = []) {
 		$this->_db         = $db;
@@ -35,12 +37,23 @@ abstract class Application {
 		$this->_limits     = $this->_cached('limits', fn() => [10, 25, 50, 100]);
 		$this->_now        = new DateTime;
 		$_SESSION['error_messages'] ??= [];
-		$_SESSION['alert']          ??= [];
+		// Typed reference: anything other than an Alert (e.g. an array from an older version) is dropped.
+		($_SESSION['alert'] ?? null) instanceof Alert || $_SESSION['alert'] = null;
 		$this->_error_messages = &$_SESSION['error_messages'];
 		$this->_alert          = &$_SESSION['alert'];
-		foreach (['date_formatter' => 'd MMM yyyy', 'datetime_formatter' => 'd MMM yyyy HH.mm', 'period_formatter' => 'MMM yyyy', 'month_formatter' => 'MMM'] as $k => $v) {
-			$this->{"_$k"} = new IntlDateFormatter('id_ID', IntlDateFormatter::LONG, IntlDateFormatter::NONE, 'UTC', IntlDateFormatter::GREGORIAN, $v);
-		}
+		$formatter = fn(string $pattern): IntlDateFormatter => new IntlDateFormatter(
+			locale: 'id_ID',
+			dateType: IntlDateFormatter::LONG,
+			timeType: IntlDateFormatter::NONE,
+			timezone: 'UTC',
+			calendar: IntlDateFormatter::GREGORIAN,
+			pattern: $pattern,
+		);
+		$this->_date_formatter     = $formatter('d MMM yyyy');
+		$this->_datetime_formatter = $formatter('d MMM yyyy HH.mm');
+		$this->_period_formatter   = $formatter('MMM yyyy');
+		$this->_month_formatter    = $formatter('MMM');
+		$this->_month_name_formatter = $formatter('MMMM');
 		$this->_select_period_options = $this->_cached('select_period_options', function () {
 			$options = ['' => '&raquo;'];
 			foreach (new DatePeriod(new DateTime('2013-01-01'), new DateInterval('P1M'), $this->_now) as $date) {
@@ -72,6 +85,7 @@ abstract class Application {
 	}
 
 	/** Runs a parameterized query and returns the first column of the first row. */
+	#[\NoDiscard]
 	protected function _scalar(string $sql, array $params = []): mixed {
 		$stmt = $this->_db->prepare($sql);
 		$stmt->execute($params);
@@ -79,6 +93,7 @@ abstract class Application {
 	}
 
 	/** True when no other record (ignoring the one being edited) has $value in $column. */
+	#[\NoDiscard]
 	protected function _unique(string $table, string $column, mixed $value): bool {
 		$sql    = "SELECT COUNT(1) FROM $table WHERE \"$column\" = ?";
 		$params = [$value];
@@ -99,12 +114,21 @@ abstract class Application {
 		return (string) $this->_period_formatter->format($date);
 	}
 
+	/** Month names in the app's locale, keyed by two-digit month number ("01" => "Januari"). */
+	protected function _month_names(): array {
+		$names = [];
+		foreach (range(1, 12) as $month) {
+			$names[sprintf('%02d', $month)] = (string) $this->_month_name_formatter->format(new DateTime()->setDate(2000, $month, 1));
+		}
+		return $names;
+	}
+
 	/** Returns the validation error message for a form field, or an empty string. */
 	protected function _err(string $field): string {
 		return (string) ($this->_error_messages[$field] ?? '');
 	}
 
-	function index($get, $post, $files) {
+	function index(array $get, array $post, array $files): void {
 		$stmt = $this->_db->prepare("SELECT r.query FROM modules m JOIN routes r ON m.id = r.module_id WHERE m.name = ? AND r.module_method = 'index'");
 		$stmt->execute([static::class]);
 		$this->_query = (string) $stmt->fetchColumn();
@@ -113,17 +137,19 @@ abstract class Application {
 			$this->_order_by = $this->_order_fields[$order_by];
 			return;
 		}
-		$this->_order_by = $this->_order_fields[array_key_first($this->_order_fields)] ?? '1';
+		$this->_order_by = array_first($this->_order_fields) ?? '1';
 	}
 
-	protected function _paginate($get, $form_action, $params = [], $fields = '') {
+	protected function _paginate(array $get, string $form_action, array $params = [], string $fields = ''): void {
 		$limit_index   = (int) ($get['limit'] ?? 0);
 		$this->_limit  = $this->_limits[$limit_index] ?? $this->_limits[0];
-		$this->_page   = max(1, (int) ($get['page'] ?? 1));
-		$this->_offset = ($this->_page - 1) * $this->_limit;
 		$stmt          = $this->_db->prepare(strtr($this->_query, ['*' => 'COUNT(1)']));
 		$stmt->execute($params);
 		$total_rows_in_db = (int) $stmt->fetchColumn();
+		$total_pages      = max(1, (int) ceil($total_rows_in_db / $this->_limit));
+		// Out-of-range ?page= values land on the first or last page instead of an empty list.
+		$this->_page   = clamp((int) ($get['page'] ?? 1), min: 1, max: $total_pages);
+		$this->_offset = ($this->_page - 1) * $this->_limit;
 
 		$fields && $this->_query = strtr($this->_query, ['*' => $fields]);
 		$stmt = $this->_db->prepare($this->_query . " ORDER BY $this->_order_by LIMIT $this->_limit OFFSET $this->_offset");
@@ -146,7 +172,6 @@ abstract class Application {
 		}
 		$this->_pagination .= '</select>';
 		if ($total_rows_in_db > $this->_limit) {
-			$total_pages        = (int) ceil($total_rows_in_db / $this->_limit);
 			$this->_pagination .= "<strong>&nbsp;,&nbsp;<i class=\"fa fa-sort-numeric-asc\">&nbsp;</i>&nbsp;" . sprintf(_('Total %d of %d items , Page'), $total_rows_limited, $total_rows_in_db) . "&nbsp;:&nbsp;</strong>&nbsp;";
 			foreach (range(1, $total_pages) as $i) {
 				$this->_pagination .= ($i > 1 ? ',' : '') . '&nbsp;' . ($i == $this->_page ? "<strong>$i</strong>" : "<a href=\"#\" data-page=\"$i\">$i</a>") . '&nbsp;';
@@ -154,7 +179,7 @@ abstract class Application {
 			$this->_pagination .= '<strong>&nbsp;' . sprintf(_('of %d pages'), $total_pages) . '</strong>';
 		}
 		$this->_pagination .= "</form>";
-		$this->_javascript  = <<<CONTENT
+		$this->javascript   = <<<CONTENT
 			document.querySelectorAll("a[data-page]").forEach(element => {
 				element.onclick = event => {
 					let parent = event.target.parentNode, input = document.createElement('input');
@@ -169,11 +194,7 @@ abstract class Application {
 CONTENT;
 	}
 
-	function get_content() { return $this->_content; }
-
-	function get_javascript() { return $this->_javascript; }
-
-	function get_right_menu() {
+	function get_right_menu(): string {
 		$menu = '<li' . (($_SERVER['REQUEST_URI'] ?? '') === Utilities::link_to('about-us') ? ' class="active"' : '') . '><a href="' . Utilities::link_to('about-us') . '"><i class="fa fa-info-circle">&nbsp;</i>&nbsp;' . _('About Us') . '</a></li><li';
 		if (!empty($_SESSION['user_id'])) {
 			$stmt = $this->_db->prepare('SELECT alias FROM users WHERE id = ?');
@@ -195,14 +216,16 @@ CONTENT;
 		return $menu;
 	}
 
-	protected function _db_insert($table, $data = []) {
-		foreach (['created_by', 'last_modified_by'] as $k) {
+	/** Inserts the columns of $data that exist in $table, stamping the audit columns; returns the new id. */
+	protected function _db_insert(string $table, array $data = []): int|string|false {
+		// The audit columns are named modified_* (as in _db_update), not last_modified_*.
+		foreach (['created_by', 'modified_by'] as $k) {
 			$data[$k] = $_SESSION['user_id'] ?? null;
 		}
-		foreach (['created_ip', 'last_modified_ip'] as $k) {
+		foreach (['created_ip', 'modified_ip'] as $k) {
 			$data[$k] = Utilities::get_real_ip_address();
 		}
-		foreach (['created_at', 'last_modified_at'] as $k) {
+		foreach (['created_at', 'modified_at'] as $k) {
 			$data[$k] = $this->_now->format('Y-m-d H:i:s');
 		}
 		$fields = [];
@@ -219,7 +242,7 @@ CONTENT;
 		return $stmt->fetchColumn();
 	}
 
-	protected function _db_update($table, $data = []) {
+	protected function _db_update(string $table, array $data = []): int {
 		$skipped_fields = ['id', 'created_by', 'created_ip', 'created_at'];
 		$data['modified_by'] = $_SESSION['user_id'] ?? null;
 		$data['modified_ip'] = Utilities::get_real_ip_address();
@@ -241,17 +264,17 @@ CONTENT;
 		return $stmt->rowCount();
 	}
 
-	protected function _db_delete($table, $id) {
+	protected function _db_delete(string $table, int|string $id): int {
 		$stmt = $this->_db->prepare("DELETE FROM $table WHERE id = ?");
 		$stmt->execute([$id]);
 		return $stmt->rowCount();
 	}
 
-	protected function _get_form_notification() {
-		return $this->_alert ? '<div class="alert alert-' . ($this->_alert['type'] ?? 'info') . '"><a class="close" href="#" data-dismiss="alert">x</a>' . ($this->_alert['message'] ?? '') . '</div>' : '';
+	protected function _get_form_notification(): string {
+		return $this->_alert ? '<div class="alert alert-' . $this->_alert->type->value . '"><a class="close" href="#" data-dismiss="alert">x</a>' . $this->_alert->message . '</div>' : '';
 	}
 
-	protected function _allowed_to_access_link($controller, $method = 'index') {
-		return in_array($method, $_SESSION['role_permissions'][$controller] ?? [], true);
+	protected function _allowed_to_access_link(string $controller, string $method = 'index'): bool {
+		return ROLE->can($controller, $method);
 	}
 }

@@ -1,12 +1,13 @@
 <?php
 
 class Posts extends Application {
-	function __construct($db, $route) {
+	function __construct(PDO $db, array $route) {
 		parent::__construct($db, $route);
 		$this->_order_fields = $this->_cached('posts_order_fields', fn() => ['Tanggal' => 'id DESC']);
 	}
 
-	function index($get, $post, $files) {
+	#[\Override]
+	function index(array $get, array $post, array $files): void {
 		parent::index($get, $post, $files);
 		$params = [];
 		if (!empty($_SESSION['user_id'])) {
@@ -22,7 +23,7 @@ class Posts extends Application {
 			$this->_query .= ' AND (p.title LIKE ? OR p.body LIKE ?)';
 		}
 		$this->_paginate($get, Utilities::link_to('posts'), $params, 'p.id, p.title, p.url_alias, c.full_name AS created_by, p.created_at, m.full_name AS modified_by, p.modified_at');
-		$this->_content .= '
+		$this->content .= '
 			<h2 class="navbar-form navbar-left"><i class="fa fa-list">&nbsp;</i> ' . ngettext('Post', 'Posts', 2) . '</h2>
 			<form method="GET" action="' . Utilities::link_to('posts') . '" class="navbar-form navbar-right" role="search" onsubmit="(\'' . _('Search') . '\'==$(\'[name=q\').val())&amp;&amp;$(\'[name=q]\').val(\'\')">
 				<input type="text" name="q" value="' . htmlspecialchars($get['q'] ?? '') . '" class="form-control" placeholder="' . _('Search') . '">
@@ -43,7 +44,7 @@ class Posts extends Application {
 				<tbody>';
 
 		foreach ($this->_rows as $row) {
-			$this->_content .= "
+			$this->content .= "
 					<tr title='Dibuat oleh $row->created_by tanggal " . $this->_date_formatter->format(new DateTime($row->created_at)) . ($row->modified_by ? ", diupdate oleh $row->modified_by tanggal " . $this->_date_formatter->format(new DateTime($row->modified_at)) : '') . "'>
 						<td class=\"text-center\">" . $this->_date_formatter->format(new DateTime($row->created_at)) . "</td>
 						<td>$row->title</td>
@@ -54,14 +55,14 @@ class Posts extends Application {
 					</tr>";
 		}
 
-		$this->_content .=<<<CONTENT
+		$this->content .=<<<CONTENT
 				</tbody>
 			</table>
 			$this->_pagination
 CONTENT;
 	}
 
-	function show($get, $post, $files) {
+	function show(array $get, array $post, array $files): void {
 		$post = $this->_prepare_data();
 		if (!in_array($post->id, [4, 5])) {
 			$stmt = $this->_db->prepare('INSERT INTO post_access_logs (post_id, user_id, hits, created_by, created_ip, created_at) VALUES (:post_id, :user_id, 1, :by, :ip, :at) ON CONFLICT (post_id, user_id) DO UPDATE SET hits = post_access_logs.hits + 1, modified_by = :by, modified_ip = :ip, modified_at = :at');
@@ -86,28 +87,28 @@ CONTENT;
 				$body = str_replace($match, Utilities::link_to($matches['url'][$k]), $body);
 			}
 		}
-		$this->_content .= "<h2>$post->title</h2>$menu $body $menu";
+		$this->content .= "<h2>$post->title</h2>$menu $body $menu";
 	}
 
-	function new($get, $post, $files) {
+	function new(array $get, array $post, array $files): void {
 		$this->_form($get, $post, Utilities::link_to('posts/create'));
 	}
 
-	function create($get, $post, $files) {
+	function create(array $get, array $post, array $files): void {
 		$this->_validate($post, $files);
 		if (empty($this->_error_messages)) {
 			$post['slug'] = $this->_now->format('Y/m/d') . '/' . Utilities::slugify($post['title']);
 			$post['url_alias'] = ($post['alias'] ?? '') ?: null;
 			$id = parent::_db_insert('posts', $post);
 			parent::_db_insert('post_permissions', ['post_id' => $id, 'role_id' => '1']);
-			$this->_alert = ['type' => 'success', 'message' => _('Post successfully created')];
+			$this->_alert = Alert::success(_('Post successfully created'));
 			Utilities::redirect_to(($post['alias'] ?? '') ?: $post['slug']);
 		}
-		$this->_alert = ['type' => 'danger', 'message' => _('Record invalid')];
+		$this->_alert = Alert::danger(_('Record invalid'));
 		$this->_form($get, $post, Utilities::link_to('posts/create'));
 	}
 
-	function edit($get, $post, $files) {
+	function edit(array $get, array $post, array $files): void {
 		$content = $this->_prepare_data();
 		foreach ($content as $k => $v) {
 			!isset($post[$k]) && $post[$k] = $v;
@@ -116,22 +117,22 @@ CONTENT;
 		$this->_form($get, $post, Utilities::link_to("posts/$content->id/update"));
 	}
 
-	function update($get, $post, $files) {
+	function update(array $get, array $post, array $files): void {
 		$content = $this->_prepare_data();
 		$this->_validate($post, $files);
 		if ($this->_error_messages) {
-			$this->_alert = ['type' => 'danger', 'message' => _('Record invalid')];
+			$this->_alert = Alert::danger(_('Record invalid'));
 			$this->_form($get, $post, Utilities::link_to("posts/$content->id/update"));
 			return;
 		}
 		$post['url_alias'] = ($post['alias'] ?? '') ?: null;
 		parent::_db_update('posts', $post);
-		$this->_alert = ['type' => 'success', 'message' => _('Post successfully updated')];
+		$this->_alert = Alert::success(_('Post successfully updated'));
 		Utilities::redirect_to(($post['alias'] ?? '') ?: ($content->url_alias ?: 'posts'));
 	}
 
 	private function _form($get, $post, $action) {
-		$this->_content .=
+		$this->content .=
 		'<h2 class="navbar-form navbar-left">' . ngettext('Post', 'Posts', 1) . '</h2>
 		<div class="clearfix"></div>' .
 		$this->_get_form_notification() .
@@ -171,7 +172,7 @@ CONTENT;
 			</div>
 		</form>';
 
-		$this->_javascript .= 'CKEDITOR.replace("content")';
+		$this->javascript .= 'CKEDITOR.replace("content")';
 	}
 
 	private function _validate($post, $files) {
@@ -179,7 +180,7 @@ CONTENT;
 			empty($post[$item]) && $this->_error_messages[$item] = _('is blank');
 		}
 		!empty($post['alias']) && !$this->_unique('posts', 'url_alias', $post['alias']) && $this->_error_messages['alias'] = _('is taken');
-		$this->_error_messages && $this->_alert = ['type' => 'danger', 'message' => _('Record invalid')];
+		$this->_error_messages && $this->_alert = Alert::danger(_('Record invalid'));
 	}
 
 	private function _prepare_data() {
@@ -201,7 +202,7 @@ CONTENT;
 		$stmt->execute($param);
 		$post = $stmt->fetchObject();
 		$post || Utilities::redirect_to(404);
-		$this->_scalar('SELECT COUNT(1) FROM post_permissions p JOIN roles r ON p.role_id = r.id WHERE r.name = ? AND p.post_id = ?', [ROLE, $post->id]) || Utilities::redirect_to(403);
+		$this->_scalar('SELECT COUNT(1) FROM post_permissions p JOIN roles r ON p.role_id = r.id WHERE r.name = ? AND p.post_id = ?', [ROLE->value, $post->id]) || Utilities::redirect_to(403);
 		return $post;
 	}
 }

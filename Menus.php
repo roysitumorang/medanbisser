@@ -10,7 +10,6 @@ $all_menus = [
 ];
 
 $menus = match (ROLE) {
-	'Anonymous' => [$all_menus[0]],
-	'Admin', 'Anggota', 'Bendahara', 'Pengurus' => $all_menus,
-	default => [],
+	Role::Anonymous => [$all_menus[0]],
+	Role::Admin, Role::Anggota, Role::Bendahara, Role::Pengurus => $all_menus,
 };
