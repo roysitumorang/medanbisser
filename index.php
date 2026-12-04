@@ -4,8 +4,14 @@ register_shutdown_function(function () {
 	ob_get_level() && ob_end_flush();
 	session_write_close();
 });
-// Output handlers must return a string (returning anything else is deprecated as of PHP 8.5).
-ob_start(fn(string $buffer): string => preg_replace(['/(\s)+/s', '/\>(\s)+/s', '/(\s)+\</s', '/(\s+)?=(\s+)?/s'], ['\\1', '>', '<', '='], $buffer) ?? $buffer);
+// Minify the HTML by collapsing runs of whitespace to one space. Whitespace next to tags is kept
+// (removing it glued words to links, e.g. "bawah <a>" became "bawah<a>"), and the contents of
+// <pre>, <textarea> and <script> are left untouched. Output handlers must return a string (PHP 8.5+).
+ob_start(fn(string $buffer): string => preg_replace_callback(
+	'~<(pre|textarea|script)\b.*?</\1>|\s+~is',
+	fn(array $m): string => isset($m[1]) ? $m[0] : ' ',
+	$buffer,
+) ?? $buffer);
 $db = new PDO('pgsql:dbname=medanbisser_erp', 'postgres', 'tR1adpass#', [
 	PDO::ATTR_ERRMODE          => PDO::ERRMODE_EXCEPTION,
 	PDO::ATTR_ORACLE_NULLS     => PDO::NULL_EMPTY_STRING,
@@ -73,8 +79,8 @@ if (file_exists($file)) {
 }
 require 'Menus.php';
 foreach ($menus as $menu) {
-	$main_menu .= '<li' . ($menu['active'] ? ' class="active"' : '') . '><a href="' . Utilities::link_to($menu['url']) . '"><i class="fa fa-' . $menu['icon'] . '">&nbsp;</i>&nbsp;' . $menu['title'] . '</a></li>';
+	$main_menu .= '<li class="nav-item"><a class="nav-link' . ($menu['active'] ? ' active" aria-current="page' : '') . '" href="' . Utilities::link_to($menu['url']) . '"><i class="fa-solid fa-' . $menu['icon'] . ' me-1" aria-hidden="true"></i>' . $menu['title'] . '</a></li>';
 }
 unset($_SESSION['error_messages'], $_SESSION['alert']);
 $template = file_get_contents('template.html');
-echo sprintf($template, $main_menu, $login_menu, $content, $javascript ? sprintf('<script>%s</script>', $javascript) : '');
+echo sprintf($template, substr($locale, 0, 2), $main_menu, $login_menu, $content, $javascript ? sprintf('<script>%s</script>', $javascript) : '');

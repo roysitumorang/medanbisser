@@ -123,6 +123,28 @@ abstract class Application {
 		return $names;
 	}
 
+	/** Page title row: icon and heading on the left, optional actions (search form, buttons) on the right. */
+	protected function _page_header(string $icon, string $title, string $actions = ''): string {
+		return '<div class="d-flex flex-wrap align-items-center gap-2 my-3">'
+			. '<h2 class="h3 mb-0 me-auto">' . ($icon ? '<i class="fa-solid fa-' . $icon . ' me-2" aria-hidden="true"></i>' : '') . $title . '</h2>'
+			. $actions
+			. '</div>';
+	}
+
+	/** GET search form for list pages, with optional extra buttons after the search button. */
+	protected function _search_form(string $action, array $get, string $placeholder, string $extra = ''): string {
+		return '<form method="GET" action="' . $action . '" class="d-flex flex-wrap gap-2" role="search">'
+			. '<input type="search" name="q" value="' . htmlspecialchars((string) ($get['q'] ?? '')) . '" class="form-control w-auto" placeholder="' . $placeholder . '" aria-label="' . $placeholder . '">'
+			. '<button type="submit" class="btn btn-outline-secondary"><i class="fa-solid fa-magnifying-glass me-1" aria-hidden="true"></i>' . _('Search') . '</button>'
+			. $extra
+			. '</form>';
+	}
+
+	/** A link styled as a button, with a Font Awesome icon. */
+	protected function _button_link(string $url, string $icon, string $label, string $style = 'outline-secondary'): string {
+		return '<a href="' . $url . '" class="btn btn-' . $style . '"><i class="fa-solid fa-' . $icon . ' me-1" aria-hidden="true"></i>' . $label . '</a>';
+	}
+
 	/** Returns the validation error message for a form field, or an empty string. */
 	protected function _err(string $field): string {
 		return (string) ($this->_error_messages[$field] ?? '');
@@ -160,60 +182,59 @@ abstract class Application {
 			$this->_rows[] = $row;
 		}
 
-		$this->_pagination .= '<form method="GET" action="' . $form_action . '" class="navbar-form navbar-right">';
+		// Sort and page-size selects submit their form; page numbers are plain links that keep the other query parameters.
+		$query   = fn(array $changes): string => '?' . http_build_query(array_filter(array_merge(array_intersect_key($get, array_flip(['q', 'order_by', 'limit'])), $changes), fn($v) => $v !== null && $v !== ''));
+		$this->_pagination .= '<form method="GET" action="' . $form_action . '" class="d-flex flex-wrap align-items-center justify-content-end gap-2 mb-2 small">';
 		!empty($get['q']) && $this->_pagination .= '<input type="hidden" name="q" value="' . htmlspecialchars((string) $get['q']) . '">';
-		$this->_pagination .= "<i class=\"fa fa-sort-alpha-asc\">&nbsp;</i>&nbsp;<strong>" . _('Sort by') . "&nbsp;:&nbsp;</strong>&nbsp;<select class=\"form-control\" name=\"order_by\" onchange=\"this.closest('form').submit()\">";
+		$this->_pagination .= '<label class="d-flex align-items-center gap-1 fw-semibold"><i class="fa-solid fa-arrow-down-a-z" aria-hidden="true"></i>' . _('Sort by') . '<select class="form-select form-select-sm w-auto fw-normal" name="order_by" onchange="this.form.requestSubmit()">';
 		foreach ($this->_order_fields as $key => $value) {
 			$this->_pagination .= '<option value="' . $key . '"' . ($value == $this->_order_by ? ' selected' : '') . '>' . $key . '</option>';
 		}
-		$this->_pagination .= "</select><strong>&nbsp;,&nbsp;<i class=\"fa fa-sort-amount-asc\">&nbsp;</i>&nbsp;" . _('Size per page') . "&nbsp;:&nbsp;</strong>&nbsp;<select class=\"form-control\" name=\"limit\" onchange=\"$(this).closest('form').submit()\">";
+		$this->_pagination .= '</select></label><label class="d-flex align-items-center gap-1 fw-semibold"><i class="fa-solid fa-arrow-down-short-wide" aria-hidden="true"></i>' . _('Size per page') . '<select class="form-select form-select-sm w-auto fw-normal" name="limit" onchange="this.form.requestSubmit()">';
 		foreach ($this->_limits as $k => $v) {
 			$this->_pagination .= "<option value=\"$k\"" . ($v == $this->_limit ? ' selected' : '') . ">$v</option>";
 		}
-		$this->_pagination .= '</select>';
+		$this->_pagination .= '</select></label>';
 		if ($total_rows_in_db > $this->_limit) {
-			$this->_pagination .= "<strong>&nbsp;,&nbsp;<i class=\"fa fa-sort-numeric-asc\">&nbsp;</i>&nbsp;" . sprintf(_('Total %d of %d items , Page'), $total_rows_limited, $total_rows_in_db) . "&nbsp;:&nbsp;</strong>&nbsp;";
+			$this->_pagination .= '<span class="fw-semibold"><i class="fa-solid fa-arrow-down-1-9 me-1" aria-hidden="true"></i>' . sprintf(_('Total %d of %d items , Page'), $total_rows_limited, $total_rows_in_db) . '</span>'
+				. '<nav aria-label="' . _('Page') . '"><ul class="pagination pagination-sm mb-0">';
 			foreach (range(1, $total_pages) as $i) {
-				$this->_pagination .= ($i > 1 ? ',' : '') . '&nbsp;' . ($i == $this->_page ? "<strong>$i</strong>" : "<a href=\"#\" data-page=\"$i\">$i</a>") . '&nbsp;';
+				$this->_pagination .= $i == $this->_page
+					? '<li class="page-item active" aria-current="page"><span class="page-link">' . $i . '</span></li>'
+					: '<li class="page-item"><a class="page-link" href="' . htmlspecialchars($query(['page' => $i])) . '">' . $i . '</a></li>';
 			}
-			$this->_pagination .= '<strong>&nbsp;' . sprintf(_('of %d pages'), $total_pages) . '</strong>';
+			$this->_pagination .= '</ul></nav><span class="fw-semibold">' . sprintf(_('of %d pages'), $total_pages) . '</span>';
 		}
-		$this->_pagination .= "</form>";
-		$this->javascript   = <<<CONTENT
-			document.querySelectorAll("a[data-page]").forEach(element => {
-				element.onclick = event => {
-					let parent = event.target.parentNode, input = document.createElement('input');
-					event.preventDefault(),
-					input.type = 'hidden',
-					input.name = 'page',
-					input.value = event.target.dataset.page,
-					parent.append(input),
-					parent.submit()
-				}
-			})
-CONTENT;
+		$this->_pagination .= '</form>';
 	}
 
+	/** Right-hand navbar items: About Us, the account (or Login) menu and the language switcher. */
 	function get_right_menu(): string {
-		$menu = '<li' . (($_SERVER['REQUEST_URI'] ?? '') === Utilities::link_to('about-us') ? ' class="active"' : '') . '><a href="' . Utilities::link_to('about-us') . '"><i class="fa fa-info-circle">&nbsp;</i>&nbsp;' . _('About Us') . '</a></li><li';
+		$about = ($_SERVER['REQUEST_URI'] ?? '') === Utilities::link_to('about-us');
+		$menu  = '<li class="nav-item"><a class="nav-link' . ($about ? ' active" aria-current="page' : '') . '" href="' . Utilities::link_to('about-us') . '"><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>' . _('About Us') . '</a></li>';
 		if (!empty($_SESSION['user_id'])) {
-			$stmt = $this->_db->prepare('SELECT alias FROM users WHERE id = ?');
-			$stmt->execute([$_SESSION['user_id']]);
-			$menu .= ' class="dropdown' . ($this->_controller == 'Sessions' ? ' active' : '') . '"><a class="dropdown-toggle" data-toggle="dropdown" href="#"><i class="fa fa-user">&nbsp;</i>&nbsp;' . _('Welcome') . ' ' . $stmt->fetchColumn() . '&nbsp;<b class="caret">&nbsp;</b></a><ul class="dropdown-menu"><li><a href="' . Utilities::link_to('sessions/mine') . '"><i class="fa fa-info">&nbsp;</i>&nbsp;' . _('About Me') . '</a></li><li><a href="' . Utilities::link_to('sessions/destroy') . '"><i class="fa fa-sign-out">&nbsp;</i>&nbsp;' . _('Logout') . '</a></li></ul>';
+			$alias = htmlspecialchars((string) $this->_scalar('SELECT alias FROM users WHERE id = ?', [$_SESSION['user_id']]));
+			$menu .= '<li class="nav-item dropdown">'
+				. '<a class="nav-link dropdown-toggle' . ($this->_controller == 'Sessions' ? ' active' : '') . '" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-solid fa-user me-1" aria-hidden="true"></i>' . _('Welcome') . ' ' . $alias . '</a>'
+				. '<ul class="dropdown-menu dropdown-menu-end">'
+				. '<li><a class="dropdown-item" href="' . Utilities::link_to('sessions/mine') . '"><i class="fa-solid fa-id-card me-2" aria-hidden="true"></i>' . _('About Me') . '</a></li>'
+				. '<li><a class="dropdown-item" href="' . Utilities::link_to('sessions/destroy') . '"><i class="fa-solid fa-right-from-bracket me-2" aria-hidden="true"></i>' . _('Logout') . '</a></li>'
+				. '</ul></li>';
 		} else {
-			$menu .= ($this->_controller == 'Sessions' ? ' class="active"' : '') . '><a href="' . Utilities::link_to('sessions/new') . '"><i class="fa fa-sign-in">&nbsp;</i>&nbsp;' . _('Login') . '</a>';
+			$menu .= '<li class="nav-item"><a class="nav-link' . ($this->_controller == 'Sessions' ? ' active" aria-current="page' : '') . '" href="' . Utilities::link_to('sessions/new') . '"><i class="fa-solid fa-right-to-bracket me-1" aria-hidden="true"></i>' . _('Login') . '</a></li>';
 		}
-		$menu .= '</li><li class="dropdown">';
-		$locales = $_SESSION['locale'] == array_keys(LOCALES)[0] ? LOCALES : array_reverse(LOCALES);
-		foreach ($locales as $k => $v) {
-			if ($k == $_SESSION['locale']) {
-				$menu .= '<a class="dropdown-toggle" data-toggle="dropdown" href="#"><img alt="' . $k . '" src="/images/' . $k . '.png"><b class="caret">&nbsp;</b></a>';
+		$current = $_SESSION['locale'];
+		$menu   .= '<li class="nav-item dropdown">'
+			. '<a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="' . LOCALES[$current] . '"><img alt="' . $current . '" src="/images/' . $current . '.png"></a>'
+			. '<ul class="dropdown-menu dropdown-menu-end">';
+		foreach (LOCALES as $k => $v) {
+			if ($k == $current) {
 				continue;
 			}
-			$menu .= '<ul class="dropdown-menu"><li><a href="/' . (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' ? preg_replace('/^\/' . preg_quote($_SESSION['locale'], '/') . '/', $k, $_SERVER['REQUEST_URI'] ?? '') : "$k/home") . '" src="/images/' . $k . '.png"> ' . $v . '</a></li></ul>';
+			$url   = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' ? preg_replace('/^\/' . preg_quote($current, '/') . '/', $k, $_SERVER['REQUEST_URI'] ?? '') : "$k/home";
+			$menu .= '<li><a class="dropdown-item" href="/' . ltrim((string) $url, '/') . '"><img alt="" src="/images/' . $k . '.png" class="me-2">' . $v . '</a></li>';
 		}
-		$menu .= '</li>';
-		return $menu;
+		return $menu . '</ul></li>';
 	}
 
 	/** Inserts the columns of $data that exist in $table, stamping the audit columns; returns the new id. */
@@ -271,7 +292,7 @@ CONTENT;
 	}
 
 	protected function _get_form_notification(): string {
-		return $this->_alert ? '<div class="alert alert-' . $this->_alert->type->value . '"><a class="close" href="#" data-dismiss="alert">x</a>' . $this->_alert->message . '</div>' : '';
+		return $this->_alert ? '<div class="alert alert-' . $this->_alert->type->value . ' alert-dismissible fade show" role="alert">' . $this->_alert->message . '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>' : '';
 	}
 
 	protected function _allowed_to_access_link(string $controller, string $method = 'index'): bool {

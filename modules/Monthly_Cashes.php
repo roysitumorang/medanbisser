@@ -21,18 +21,11 @@ class Monthly_Cashes extends Application {
 		$this->_paginate($get, Utilities::link_to('monthly-cashes'), $params, 'u.id, u.full_name, u.paid, u.debt, u.months_of_debt, c.prev_01, c.prev_02, c.prev_03, c.prev_04, c.prev_05, c.prev_06, c.prev_07, c.prev_08, c.prev_09, c.prev_10, c.prev_11, c.prev_12, c.cur_01, c.cur_02, c.cur_03, c.cur_04, c.cur_05, c.cur_06, c.cur_07, c.cur_08, c.cur_09, c.cur_10, c.cur_11, c.cur_12');
 		$last_year = $this->_current_year - 1;
 
-		$this->content .= '
-			<h2 class="navbar-form navbar-left"><i class="fa fa-dollar">&nbsp;</i> ' . ngettext('Monthly Cash', 'Monthly Cashes', 2) . '</h2>
-			<form method="GET" action="' . Utilities::link_to('monthly-cashes') . '" class="navbar-form navbar-right" role="search" onsubmit="(\'' . _('Search') . '\'==$(\'[name=q\').val())&amp;&amp;$(\'[name=q]\').val(\'\')">
-				<input type="text" name="q" value="' . htmlspecialchars($get['q'] ?? '') . '" class="form-control" placeholder="' . _('Search') . '">
-				<button type="submit" class="btn btn-default"><i class="fa fa-search">&nbsp;</i> ' . _('Search') . '</button>';
-		$this->content .= $this->_allowed_to_access_link('Monthly_Cashes', 'create') ? '<a type="button" href="' . Utilities::link_to('monthly-cashes/new') . '" class="btn btn-default"><i class="fa fa-user-plus">&nbsp;</i> ' . _('New') . '</a>' : '';
 		$colspan = count($this->_periods) - 12;
-		$this->content .= '
-			</form>
-			<div class="clearfix"></div>' .
+		$this->content .= $this->_page_header('dollar-sign', ngettext('Monthly Cash', 'Monthly Cashes', 2), $this->_search_form(Utilities::link_to('monthly-cashes'), $get, _('Search'),
+				$this->_allowed_to_access_link('Monthly_Cashes', 'create') ? $this->_button_link(Utilities::link_to('monthly-cashes/new'), 'plus', _('New'), 'primary') : '')) .
 			$this->_pagination .
-			'<table class="table table-striped table-hover table-condensed">
+			'<div class="table-responsive"><table class="table align-middle table-striped table-hover table-sm">
 				<thead>
 					<tr>
 						<th class="text-center" rowspan="2">' . _('ID') . '</th>
@@ -65,14 +58,14 @@ CONTENT;
 				$this->content .= '<td class="text-center">' . $row->$f . '</td>';
 			}
 			$this->content .= "
-						<td class=\"text-right text-nowrap\">" . number_format((float) $row->paid) . "</td>
-						<td class=\"text-right text-nowrap\">" . ($row->months_of_debt ? sprintf(ngettext('%d Month', '%d Months', $row->months_of_debt), $row->months_of_debt) . ' / ' . number_format((float) $row->debt) : '-') . "</td>
+						<td class=\"text-end text-nowrap\">" . number_format((float) $row->paid) . "</td>
+						<td class=\"text-end text-nowrap\">" . ($row->months_of_debt ? sprintf(ngettext('%d Month', '%d Months', $row->months_of_debt), $row->months_of_debt) . ' / ' . number_format((float) $row->debt) : '-') . "</td>
 					</tr>";
 		}
 
 		$this->content .=<<<CONTENT
 				</tbody>
-			</table>
+			</table></div>
 			$this->_pagination
 CONTENT;
 	}
@@ -133,11 +126,10 @@ CONTENT;
 
 	private function _form($get, $post, $action) {
 		$this->content .=
-		'<h2 class="navbar-form navbar-left"><i class="fa fa-dollar">&nbsp;</i> ' . ngettext('Monthly Cash', 'Monthly Cashes', 2) . '</h2>
-		<div class="clearfix"></div>' .
+		$this->_page_header('dollar-sign', ngettext('Monthly Cash', 'Monthly Cashes', 2)) .
 		$this->_get_form_notification() .
 		'<form action="' . $action . '" method="POST" role="form">
-			<table class="table table-striped table-hover table-condensed">
+			<div class="table-responsive"><table class="table align-middle table-striped table-hover table-sm">
 				<thead>
 					<tr>
 						<th class="text-center" rowspan="2">' . _('ID') . '</th>
@@ -173,10 +165,10 @@ CONTENT;
 			}
 
 			$this->content .= "
-						<td class=\"text-right text-nowrap\">" . number_format((float) $row->paid) . "</td>
-						<td class=\"text-right text-nowrap\">" . ($row->months_of_debt ? sprintf(ngettext('%d Month', '%d Months', $row->months_of_debt), $row->months_of_debt) . ' / ' . number_format((float) $row->debt) : '-') . "</td>
+						<td class=\"text-end text-nowrap\">" . number_format((float) $row->paid) . "</td>
+						<td class=\"text-end text-nowrap\">" . ($row->months_of_debt ? sprintf(ngettext('%d Month', '%d Months', $row->months_of_debt), $row->months_of_debt) . ' / ' . number_format((float) $row->debt) : '-') . "</td>
 						<td>
-							<select name=\"last_pay_period[$row->id]\" class=\"text-right\">";
+							<select name=\"last_pay_period[$row->id]\" class=\"form-select form-select-sm text-end\" aria-label=\"" . _('Paid') . ' ' . _('up to') . "\">";
 
 			foreach ($this->_select_period_options as $k => $v) {
 				if ((!$k && $row->last_pay_period) || ($k && ($k < $row->join || $k < $row->last_pay_period))) continue;
@@ -191,14 +183,13 @@ CONTENT;
 
 		$this->content .= '
 					</tbody>
-				</table>
-				<div class="form-group">
-					<button type="submit" class="btn btn-primary"><i class="fa fa-save">&nbsp;</i> ' . _('Save') . '</button>
-					<button type="reset" class="btn btn-danger"><i class="fa fa-undo">&nbsp;</i> ' . _('Reset') . '</button>
-					<a type="button" href="' . Utilities::link_to('monthly-cashes') . '" class="btn btn-default"><i class="fa fa-step-backward">&nbsp;</i> ' . _('Back') . '</a>
+				</table></div>
+				<div class="mb-3">
+					<button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>' . _('Save') . '</button>
+					<button type="reset" class="btn btn-danger"><i class="fa-solid fa-rotate-left me-1" aria-hidden="true"></i>' . _('Reset') . '</button>
+					<a href="' . Utilities::link_to('monthly-cashes') . '" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>' . _('Back') . '</a>
 				</div>
 			</form>';
 
-		$this->javascript .= '$("[name*=last_pay_period]").datepicker({changeMonth:!0,changeYear:!0,dateFormat:"MM yy"})';
 	}
 }

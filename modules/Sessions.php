@@ -34,23 +34,23 @@ class Sessions extends Application {
 		'<h1>&nbsp;</h1>
 		<form action="' . Utilities::link_to('sessions/create') . '" method="POST" role="form" class="form-horizontal">
 			<fieldset>
-				<legend class="text-center"><i class="fa fa-sign-in">&nbsp;</i> ' . _('Login') . '</legend>
-				<div class="form-group">
-					<label for="login" class="col-xs-6 col-md-4 control-label"><i class="fa fa-user">&nbsp;</i>&nbsp;' . _('ID / Email') . '</label>
-					<div class="col-xs-6 col-md-4">
+				<legend class="text-center"><i class="fa-solid fa-right-to-bracket me-1" aria-hidden="true"></i>' . _('Login') . '</legend>
+				<div class="mb-3">
+					<label for="login" class="col-6 col-md-4 col-form-label"><i class="fa-solid fa-user me-1" aria-hidden="true"></i>' . _('ID / Email') . '</label>
+					<div class="col-6 col-md-4">
 						<input id="login" name="login" type="text" value="' . htmlspecialchars((string) ($post['login'] ?? '')) . '" size="30" maxlength="30" class="form-control" placeholder="' . _('ID / Email') . '">
 					</div>
 				</div>
-				<div class="form-group">
-					<label for="password" class="col-xs-6 col-md-4 control-label"><i class="fa fa-key">&nbsp;</i>&nbsp;Password</label>
-					<div class="col-xs-6 col-md-4">
+				<div class="mb-3">
+					<label for="password" class="col-6 col-md-4 col-form-label"><i class="fa-solid fa-key me-1" aria-hidden="true"></i>Password</label>
+					<div class="col-6 col-md-4">
 						<input id="password" name="password" type="password" size="30" maxlength="30" class="form-control">
 					</div>
 				</div>
-				<div class="form-group">
-					<div class="col-xs-6 col-md-4">&nbsp;</div>
-					<div class="col-xs-6 col-md-4">
-						<button type="submit" class="btn btn-primary"><i class="fa fa-sign-in">&nbsp;</i> ' . _('Login') . '</button>
+				<div class="mb-3">
+					<div class="col-6 col-md-4">&nbsp;</div>
+					<div class="col-6 col-md-4">
+						<button type="submit" class="btn btn-primary"><i class="fa-solid fa-right-to-bracket me-1" aria-hidden="true"></i>' . _('Login') . '</button>
 					</div>
 				</div>
 			</fieldset>
@@ -63,84 +63,84 @@ class Sessions extends Application {
 		$id = Utilities::pad_id($user->id);
 		$this->content .=
 			$this->_get_form_notification() .
-			"<table class=\"table table-striped table-hover table-condensed\">
+			"<div class=\"table-responsive\"><table class=\"table align-middle table-striped table-hover table-sm\">
 				<tbody>
 					<tr>
-						<td class=\"text-right\" style=\"vertical-align:middle\">&nbsp;</td>
-						<td><img src=\"/images/photos/" . (file_exists("images/photos/{$id}-sm.jpg") ? $id : 'anonymous') . "-md.jpg\" alt=\"$user->full_name\"></td>
+						<td class=\"text-end\" style=\"vertical-align:middle\">&nbsp;</td>
+						<td><img class=\"img-thumbnail\" src=\"/images/photos/" . (file_exists("images/photos/{$id}-sm.jpg") ? $id : 'anonymous') . "-md.jpg\" alt=\"$user->full_name\"></td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('ID') . "</td>
+						<td class=\"text-end\">" . _('ID') . "</td>
 						<td>$id</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\" style=\"vertical-align:middle\">" . _('Name') . ' / ' . _('Alias') . "</td>
+						<td class=\"text-end\" style=\"vertical-align:middle\">" . _('Name') . ' / ' . _('Alias') . "</td>
 						<td>$user->full_name / $user->alias</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('Place of Birth') . ' / ' . _('Date of Birth') . "</td>
+						<td class=\"text-end\">" . _('Place of Birth') . ' / ' . _('Date of Birth') . "</td>
 						<td>$user->pob / " . ($user->dob ? $this->_date_formatter->format(new DateTime($user->dob)) : '-') . "</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('Age') . "</td>
+						<td class=\"text-end\">" . _('Age') . "</td>
 						<td>" . sprintf(ngettext('%d Year', '%d Years', $user->age), $user->age) . "</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('KTP') . ' / ' . _('SIM') . ' / ' . _('NISN') . "</td>
+						<td class=\"text-end\">" . _('KTP') . ' / ' . _('SIM') . ' / ' . _('NISN') . "</td>
 						<td>$user->ktp_sim</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('Occupation') . "</td>
+						<td class=\"text-end\">" . _('Occupation') . "</td>
 						<td>$user->occupation</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('Address'). "</td>
+						<td class=\"text-end\">" . _('Address'). "</td>
 						<td>$user->full_address</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('Email') . "</td>
+						<td class=\"text-end\">" . _('Email') . "</td>
 						<td>$user->email</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('Mobile Phone') . "</td>
+						<td class=\"text-end\">" . _('Mobile Phone') . "</td>
 						<td>$user->phone</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('Forbiscom ID') . "</td>
+						<td class=\"text-end\">" . _('Forbiscom ID') . "</td>
 						<td>$user->forbiscom_id</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('Join') . ' / ' . _('Permanent') . "</td>
+						<td class=\"text-end\">" . _('Join') . ' / ' . _('Permanent') . "</td>
 						<td>" . $this->_format_period($user->join) . ' / ' . ($this->_format_period($user->permanent) ?: '-') . "</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('Cash Status') . "</td>
+						<td class=\"text-end\">" . _('Cash Status') . "</td>
 						<td>" . ($user->debt
 							? _('Debt') . ' ' . sprintf(ngettext('%d Month', '%d Months', (int) $user->months_of_debt), $user->months_of_debt) . ' / ' . number_format((float) $user->debt)
 							: _('Paid') . ' ' . _('up to') . ' ' . ($this->_format_period($user->last_pay_period) ?: '-') . ' / ' . number_format((float) $user->paid)) . "</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('Role') . "</td>
+						<td class=\"text-end\">" . _('Role') . "</td>
 						<td>$user->role</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('Last Login') . "</td>
+						<td class=\"text-end\">" . _('Last Login') . "</td>
 						<td>" . _('Date') . ' ' . $this->_date_formatter->format($last_login) . ' , ' . _('Hour') . ' ' . $last_login->format('H:i') . "</td>
 					</tr>";
 		if ($user->last_password_change) {
 			$last_password_change = new DateTime($user->last_password_change);
 			$this->content .= "
 					<tr>
-						<td class=\"text-right\">" . _('Last Password Change') . "</td>
+						<td class=\"text-end\">" . _('Last Password Change') . "</td>
 						<td>" . _('Date') . ' ' . $this->_date_formatter->format($last_password_change) . ' , ' . _('Hour') . ' ' . $last_password_change->format('H:i') . "</td>
 					</tr>";
 		}
 
 		$this->content .= "
 				</tbody>
-			</table>
-			<div class=\"form-group\">" .
-				($this->_allowed_to_access_link('Sessions', 'update') ? "<button type=\"button\" class=\"btn btn-primary\" onclick=\"location.href='" . Utilities::link_to('sessions/mine/edit') . "'\"><i class=\"fa fa-edit\">&nbsp;</i>" . _('Change Password') . "</button>" : '') .
+			</table></div>
+			<div class=\"mb-3\">" .
+				($this->_allowed_to_access_link('Sessions', 'update') ? "<a href=\"" . Utilities::link_to('sessions/mine/edit') . "\" class=\"btn btn-primary\"><i class=\"fa-solid fa-key me-1\" aria-hidden=\"true\"></i>" . _('Change Password') . "</a>" : '') .
 			"</div>";
 	}
 
@@ -154,32 +154,32 @@ class Sessions extends Application {
 		'<h1>&nbsp;</h1>
 		<form action="' . Utilities::link_to('sessions/mine/update') . '" method="POST" role="form" class="form-horizontal">
 			<fieldset>
-				<legend class="text-center"><h4><i class="fa fa-info-circle">&nbsp;</i> ' . _('To change your password, enter your current password and the new password') . '</h4></legend>
-				<div class="form-group">
-					<label for="password" class="col-xs-6 col-md-4 control-label">' . _('Current Password') . '</label>
-					<div class="col-xs-6 col-md-4' . ($this->_err('current_password') ? ' has-error error' : '') . '">
+				<legend class="text-center"><h4><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>' . _('To change your password, enter your current password and the new password') . '</h4></legend>
+				<div class="mb-3">
+					<label for="password" class="col-6 col-md-4 col-form-label">' . _('Current Password') . '</label>
+					<div class="col-6 col-md-4' . ($this->_err('current_password') ? ' has-error' : '') . '">
 						<input id="password" name="current_password" type="password" size="30" maxlength="30" class="form-control">
-						<span class="help-block' . ($this->_err('current_password') ? ' text-danger' : '') . '">' . $this->_err('current_password') . '</span>
+						<span class="form-text' . ($this->_err('current_password') ? ' text-danger' : '') . '">' . $this->_err('current_password') . '</span>
 					</div>
 				</div>
-				<div class="form-group">
-					<label for="password" class="col-xs-6 col-md-4 control-label">' . _('New Password') . '</label>
-					<div class="col-xs-6 col-md-4' . ($this->_err('new_password') ? ' has-error error' : '') . '">
+				<div class="mb-3">
+					<label for="password" class="col-6 col-md-4 col-form-label">' . _('New Password') . '</label>
+					<div class="col-6 col-md-4' . ($this->_err('new_password') ? ' has-error' : '') . '">
 						<input id="password" name="new_password" type="password" size="30" maxlength="30" class="form-control">
-						<span class="help-block' . ($this->_err('new_password') ? ' text-danger' : '') . '">' . $this->_err('new_password') . '</span>
+						<span class="form-text' . ($this->_err('new_password') ? ' text-danger' : '') . '">' . $this->_err('new_password') . '</span>
 					</div>
 				</div>
-				<div class="form-group">
-					<label for="password" class="col-xs-6 col-md-4 control-label">' . _('Password Confirmation') . '</label>
-					<div class="col-xs-6 col-md-4' . ($this->_err('confirm_new_password') ? ' has-error error' : '') . '">
+				<div class="mb-3">
+					<label for="password" class="col-6 col-md-4 col-form-label">' . _('Password Confirmation') . '</label>
+					<div class="col-6 col-md-4' . ($this->_err('confirm_new_password') ? ' has-error' : '') . '">
 						<input id="password" name="confirm_new_password" type="password" size="30" maxlength="30" class="form-control">
-						<span class="help-block' . ($this->_err('confirm_new_password') ? ' text-danger' : '') . '">' . $this->_err('confirm_new_password') . '</span>
+						<span class="form-text' . ($this->_err('confirm_new_password') ? ' text-danger' : '') . '">' . $this->_err('confirm_new_password') . '</span>
 					</div>
 				</div>
-				<div class="form-group">
-					<div class="col-xs-6 col-md-4">&nbsp;</div>
-					<div class="col-xs-6 col-md-4">
-						<button type="submit" class="btn btn-primary"><i class="fa fa-save">&nbsp;</i> ' . _('Save') . '</button>
+				<div class="mb-3">
+					<div class="col-6 col-md-4">&nbsp;</div>
+					<div class="col-6 col-md-4">
+						<button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>' . _('Save') . '</button>
 					</div>
 				</div>
 			</fieldset>
