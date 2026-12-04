@@ -7,6 +7,7 @@
 	'use strict';
 
 	const CKEDITOR_BASE = '/js/ckeditor5/';
+	const CKEDITOR_VERSION = '49.2.0'; // appended to the URLs so an upgrade isn't hidden by cached files
 
 	const loadScript = src => new Promise((resolve, reject) => {
 		const script = document.createElement('script');
@@ -30,10 +31,10 @@
 			return;
 		}
 		const language = document.documentElement.lang === 'id' ? 'id' : 'en';
-		loadStyle(CKEDITOR_BASE + 'ckeditor5.css');
-		await loadScript(CKEDITOR_BASE + 'ckeditor5.umd.js');
+		loadStyle(`${CKEDITOR_BASE}ckeditor5.css?v=${CKEDITOR_VERSION}`);
+		await loadScript(`${CKEDITOR_BASE}ckeditor5.umd.js?v=${CKEDITOR_VERSION}`);
 		if (language !== 'en') {
-			await loadScript(`${CKEDITOR_BASE}translations/${language}.umd.js`);
+			await loadScript(`${CKEDITOR_BASE}translations/${language}.umd.js?v=${CKEDITOR_VERSION}`);
 		}
 
 		const {

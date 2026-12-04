@@ -83,4 +83,11 @@ foreach ($menus as $menu) {
 }
 unset($_SESSION['error_messages'], $_SESSION['alert']);
 $template = file_get_contents('template.html');
-echo sprintf($template, substr($locale, 0, 2), $main_menu, $login_menu, $content, $javascript ? sprintf('<script>%s</script>', $javascript) : '');
+$html     = sprintf($template, substr($locale, 0, 2), $main_menu, $login_menu, $content, $javascript ? sprintf('<script>%s</script>', $javascript) : '');
+// Stamp local CSS/JS URLs with the file's modification time, so browsers fetch new files after a deploy
+// instead of reusing a cached copy (CSS is cached for a week, e.g. Bootstrap 3's CSS at the same path).
+echo preg_replace_callback(
+	'~\b(href|src)="(/(?:styles|js)/[^"?#]+\.(?:css|js))"~',
+	fn(array $m): string => sprintf('%s="%s?v=%d"', $m[1], $m[2], is_file(__DIR__ . $m[2]) ? filemtime(__DIR__ . $m[2]) : 0),
+	$html,
+) ?? $html;
