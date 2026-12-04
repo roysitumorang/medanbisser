@@ -20,19 +20,10 @@ class Meetups extends Application {
 			$this->_query .= ' WHERE u.id::text LIKE ? OR u.full_name LIKE ?';
 		}
 		$this->_paginate($get, Utilities::link_to('meetups'), $params, 'u.id, u.full_name, m.prev_01, m.prev_02, m.prev_03, m.prev_04, m.prev_05, m.prev_06, m.prev_07, m.prev_08, m.prev_09, m.prev_10, m.prev_11, m.prev_12, m.cur_01, m.cur_02, m.cur_03, m.cur_04, m.cur_05, m.cur_06, m.cur_07, m.cur_08, m.cur_09, m.cur_10, m.cur_11, m.cur_12');
-		$this->content .= '
-			<h2 class="navbar-form navbar-left"><i class="fa fa-calendar">&nbsp;</i> ' . ngettext('Meetup', 'Meetups', 2) . '</h2>
-			<form method="GET" action="' . Utilities::link_to('meetups') . '" class="navbar-form navbar-right" role="' . _('Search') . '" onsubmit="(\'' . _('Search') . '\'==$(\'[name=q]\').val())&amp;&amp;$(\'[name=q]\').val(\'\')">
-				<input type="text" name="q" value="' . htmlspecialchars($get['q'] ?? '') . '" class="form-control" placeholder="' . _('Search') . '">
-				<button type="submit" class="btn btn-default"><i class="fa fa-search">&nbsp;</i> ' . _('Search') . '</button>';
-
-		$this->content .= $this->_allowed_to_access_link('Meetups', 'edit') ? '<a type="button" href="/meetups/edit" class="btn btn-default"><i class="fa fa-edit">&nbsp;</i> ' . _('Edit') . '</a>' : '';
-
-		$this->content .= '
-			</form>
-			<div class="clearfix"></div>' .
+		$this->content .= $this->_page_header('calendar-days', ngettext('Meetup', 'Meetups', 2), $this->_search_form(Utilities::link_to('meetups'), $get, _('Search'),
+				$this->_allowed_to_access_link('Meetups', 'edit') ? $this->_button_link(Utilities::link_to('meetups/edit'), 'pen-to-square', _('Edit'), 'primary') : '')) .
 			$this->_pagination .
-			'<table class="table table-striped table-hover table-condensed">
+			'<div class="table-responsive"><table class="table align-middle table-striped table-hover table-sm">
 				<thead>
 					<tr>
 						<th class="text-center" rowspan="2">' . _('ID') . '</th>
@@ -71,7 +62,7 @@ class Meetups extends Application {
 
 		$this->content .=<<<CONTENT
 				</tbody>
-			</table>
+			</table></div>
 			$this->_pagination
 CONTENT;
 	}
@@ -122,11 +113,10 @@ CONTENT;
 
 	private function _form($get, $post, $action) {
 		$this->content .=
-		'<h2 class="navbar-form navbar-left"><i class="fa fa-calendar">&nbsp;</i> ' . ngettext('Meetup', 'Meetups', 1) . '</h2>
-		<div class="clearfix"></div>' .
+		$this->_page_header('calendar-days', ngettext('Meetup', 'Meetups', 1)) .
 		$this->_get_form_notification() .
 		'<form action="' . $action . '" method="POST" role="form">
-			<table class="table table-striped table-hover table-condensed">
+			<div class="table-responsive"><table class="table align-middle table-striped table-hover table-sm">
 				<thead>
 					<tr>
 						<th class="text-center" rowspan="2">' . _('ID') . '</th>
@@ -156,7 +146,7 @@ CONTENT;
 				$f = (substr($k, 0, 4) < $this->_current_year ? 'prev' : 'cur') .'_' . substr($k, 4, 2);
 				$this->content .= '<td class="text-center">'
 				. ($k == $this->_current_period && $row[$f] <> '&#x2713;'
-				? "<input type=\"checkbox\" name=\"user_id[{$row['id']}]\" value=\"1\">"
+				? "<input class=\"form-check-input\" type=\"checkbox\" name=\"user_id[{$row['id']}]\" value=\"1\">"
 				: $row[$f])
 				. '</td>';
 			}
@@ -166,15 +156,14 @@ CONTENT;
 
 		$this->content .= '
 					</tbody>
-				</table>
-				<div class="form-group">
-					<button type="submit" class="btn btn-primary"><i class="fa fa-save">&nbsp;</i> ' . _('Save') . '</button>
-					<button type="reset" class="btn btn-danger"><i class="fa fa-undo">&nbsp;</i> ' . _('Reset') . '</button>
-					<a type="button" href="/meetups" class="btn btn-default"><i class="fa fa-step-backward">&nbsp;</i> ' . _('Back') . '</a>
+				</table></div>
+				<div class="mb-3">
+					<button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>' . _('Save') . '</button>
+					<button type="reset" class="btn btn-danger"><i class="fa-solid fa-rotate-left me-1" aria-hidden="true"></i>' . _('Reset') . '</button>
+					<a href="' . Utilities::link_to('meetups') . '" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>' . _('Back') . '</a>
 				</div>
 			</form>';
 
-		$this->javascript .= '$("[name*=last_pay_period]").datepicker({changeMonth:!0,changeYear:!0,dateFormat:"MM yy"})';
 	}
 
 	private function _validate($post, $files) {

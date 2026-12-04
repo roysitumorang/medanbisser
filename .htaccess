@@ -48,6 +48,8 @@ DirectoryIndex index.php
 	ExpiresByType text/css 'access plus 604800 seconds'
 	ExpiresByType text/javascript 'access plus 216000 seconds'
 	ExpiresByType application/x-javascript 'access plus 216000 seconds'
+	ExpiresByType application/javascript 'access plus 216000 seconds'
+	ExpiresByType font/woff2 'access plus 2592000 seconds'
 </IfModule>
 
 <IfModule mod_headers.c>

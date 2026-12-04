@@ -31,8 +31,8 @@ class Home extends Application {
 		$period = $this->_period_formatter->format($this->_now);
 
 		$this->content .= '
-				<h2 class="navbar-form navbar-left"><i class="fa fa-home">&nbsp;</i>&nbsp;' . sprintf(_('Welcome %s'), '<a href="' . Utilities::link_to('sessions/mine') . '">&nbsp;' . $user->full_name . '</a>') . '</h2>
-				<table class="table table-striped">
+				' . $this->_page_header('house', sprintf(_('Welcome %s'), '<a href="' . Utilities::link_to('sessions/mine') . '">' . $user->full_name . '</a>')) . '
+				<div class="table-responsive"><table class="table align-middle table-striped">
 					<tr>
 						<td colspan="3"><h4>' . sprintf(_('Cash of %s'), $period) . '</h4></td>
 					</tr>
@@ -87,8 +87,7 @@ class Home extends Application {
 					</tr>';
 		}
 
-		$this->content .= '</table>';
-		$this->javascript .= '!function blink(selector){$(selector).fadeOut("slow",function(){$(this).fadeIn("slow",blink(this))})}(".blink")';
+		$this->content .= '</table></div>';
 	}
 
 	function search(array $get, array $post, array $files): void {
@@ -107,9 +106,9 @@ class Home extends Application {
 		}
 		$resign = $this->_format_period($user->resign);
 		$this->content .= '<div class="alert alert-success">' . sprintf(_('Medan Bisser member with ID %s is found, the detail is as follow'), $id) . ' :</div>
-		<table class="table">
+		<div class="table-responsive"><table class="table align-middle">
 			<tr>
-				<td rowspan="2"><img src="/images/photos/' . (file_exists("images/photos/{$id}-md.jpg") ? $id : 'anonymous') . '-md.jpg"></td>
+				<td rowspan="2"><img class="img-thumbnail" src="/images/photos/' . (file_exists("images/photos/{$id}-md.jpg") ? $id : 'anonymous') . '-md.jpg"></td>
 				<td>' . _('Name') . '</td>
 				<td>:</td>
 				<td>' . $user->full_name . '</td>
@@ -117,16 +116,16 @@ class Home extends Application {
 			<tr>
 				<td>' . _('Membership Status') . '</td>
 				<td>:</td>
-				<td>' . ($resign ? '<i class="fa fa-close">&nbsp;</i> ' . sprintf(_("Resign as of %s. All of his activities are completely out of Medan Bisser's responsibility"), $resign) : '<i class="fa fa-check-circle">&nbsp;</i> ' . _('is active')) . '.</td>
+				<td>' . ($resign ? '<i class="fa-solid fa-xmark me-1" aria-hidden="true"></i>' . sprintf(_("Resign as of %s. All of his activities are completely out of Medan Bisser's responsibility"), $resign) : '<i class="fa-solid fa-circle-check me-1" aria-hidden="true"></i>' . _('is active')) . '.</td>
 			</tr>
-		</table>';
+		</table></div>';
 		!$resign && $this->content .= '<p>' . _("If you have complaint regarding our activities, please don't hesitate to let us know by sending email to info@medanbisser.com, thank you") . '</p>';
 	}
 
 	private function _form($get, $post, $files) {
 		$this->content .= '
-		<h2>' . _('Welcome to') . '&nbsp;<strong>www.medanbisser.com</strong></h2>
-		<p>
+		<h2 class="h3 my-3">' . _('Welcome to') . '&nbsp;<strong>www.medanbisser.com</strong></h2>
+		<div class="mb-3">
 			' . _("For your information, official member of Medan Bisser has an ID card and should show it before doing activities") . '.<br>
 			' . _('The ID card shows the following information') . ' :
 			<ol>
@@ -140,13 +139,11 @@ class Home extends Application {
 				<li>' . _('Photo printed on the ID card and the one displayed on the search result are identical') . '</li>
 				<li>' . sprintf(_('Membership status displayed on the search result %sis active%s'), '&nbsp;<strong>', '</strong>') . '</li>
 			</ol>
-		</p>
-		<form action="' . Utilities::link_to('search') . '" method="GET" role="form" class="form-inline">
-			<div class="form-group">
-				<label class="sr-only" for="id">' . _('ID number') . '</label>
-				<input type="text" class="form-control" name="id" id="id" value="' . htmlspecialchars((string) ($get['id'] ?? '')) . '" placeholder="' . _('ID Number') . '">
-			</div>
-			<button type="submit" class="btn btn-default"><i class="fa fa-search">&nbsp;</i> ' . _('Search') . '</button>
+		</div>
+		<form action="' . Utilities::link_to('search') . '" method="GET" role="search" class="d-flex flex-wrap gap-2 mb-3">
+			<label class="visually-hidden" for="id">' . _('ID number') . '</label>
+			<input type="text" class="form-control w-auto" name="id" id="id" inputmode="numeric" pattern="\d{3}" maxlength="3" value="' . htmlspecialchars((string) ($get['id'] ?? '')) . '" placeholder="' . _('ID Number') . '">
+			<button type="submit" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass me-1" aria-hidden="true"></i>' . _('Search') . '</button>
 		</form>';
 	}
 }

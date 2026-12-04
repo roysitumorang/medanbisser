@@ -23,16 +23,10 @@ class Posts extends Application {
 			$this->_query .= ' AND (p.title LIKE ? OR p.body LIKE ?)';
 		}
 		$this->_paginate($get, Utilities::link_to('posts'), $params, 'p.id, p.title, p.url_alias, c.full_name AS created_by, p.created_at, m.full_name AS modified_by, p.modified_at');
-		$this->content .= '
-			<h2 class="navbar-form navbar-left"><i class="fa fa-list">&nbsp;</i> ' . ngettext('Post', 'Posts', 2) . '</h2>
-			<form method="GET" action="' . Utilities::link_to('posts') . '" class="navbar-form navbar-right" role="search" onsubmit="(\'' . _('Search') . '\'==$(\'[name=q\').val())&amp;&amp;$(\'[name=q]\').val(\'\')">
-				<input type="text" name="q" value="' . htmlspecialchars($get['q'] ?? '') . '" class="form-control" placeholder="' . _('Search') . '">
-				<button type="submit" class="btn btn-default"><i class="fa fa-search">&nbsp;</i> ' . _('Search') . '</button>' .
-		($this->_allowed_to_access_link('Posts', 'new') ? '<a type="button" href="' . Utilities::link_to('posts/new') . '" class="btn btn-default"><i class="fa fa-user-plus">&nbsp;</i>&nbsp;' . _('New') . '</a>' : '') .
-			'</form>
-			<div class="clearfix"></div>' .
+		$this->content .= $this->_page_header('list', ngettext('Post', 'Posts', 2), $this->_search_form(Utilities::link_to('posts'), $get, _('Search'),
+				$this->_allowed_to_access_link('Posts', 'new') ? $this->_button_link(Utilities::link_to('posts/new'), 'plus', _('New'), 'primary') : '')) .
 			$this->_pagination .
-			'<table class="table table-striped table-hover table-condensed">
+			'<div class="table-responsive"><table class="table align-middle table-striped table-hover table-sm">
 				<thead>
 					<tr>
 						<th class="text-center">' . _('Date') . '</th>
@@ -50,14 +44,14 @@ class Posts extends Application {
 						<td>$row->title</td>
 						<td class=\"text-center\">" . $this->_scalar('SELECT SUM(hits) FROM post_access_logs WHERE post_id = ?', [$row->id]) . "</td>
 						<td class=\"text-center\">
-							<a type=\"button\" href=\"" . Utilities::link_to($row->url_alias) . "\" class=\"btn btn-info\"><i class=\"fa fa-angle-double-right\">&nbsp;</i> " . _('Show') . "</a>
+							<a href=\"" . Utilities::link_to($row->url_alias) . "\" class=\"btn btn-sm btn-outline-primary text-nowrap\"><i class=\"fa-solid fa-angles-right me-1\" aria-hidden=\"true\"></i>" . _('Show') . "</a>
 						</td>
 					</tr>";
 		}
 
 		$this->content .=<<<CONTENT
 				</tbody>
-			</table>
+			</table></div>
 			$this->_pagination
 CONTENT;
 	}
@@ -76,9 +70,9 @@ CONTENT;
 		}
 		$menu = '';
 		if (!empty($_SESSION['user_id'])) {
-			$menu = "<div class=\"form-group\">" .
-					($this->_allowed_to_access_link('Posts', 'edit') ? "<a type=\"button\" href=\"" . Utilities::link_to("posts/$post->id/edit") . "\" class=\"btn btn-primary\"><i class=\"fa fa-edit\">&nbsp;</i>&nbsp;" . _('Edit') . "</a>" : '') .
-					"<a type=\"button\" href=\"" . Utilities::link_to('posts') . "\" class=\"btn btn-default\"><i class=\"fa fa-step-backward\">&nbsp;</i> " . _('Back') . "</a>
+			$menu = "<div class=\"mb-3\">" .
+					($this->_allowed_to_access_link('Posts', 'edit') ? "<a href=\"" . Utilities::link_to("posts/$post->id/edit") . "\" class=\"btn btn-primary\"><i class=\"fa-solid fa-pen-to-square me-1\" aria-hidden=\"true\"></i>" . _('Edit') . "</a>" : '') .
+					"<a href=\"" . Utilities::link_to('posts') . "\" class=\"btn btn-outline-secondary\"><i class=\"fa-solid fa-arrow-left me-1\" aria-hidden=\"true\"></i>" . _('Back') . "</a>
 				</div>";
 		}
 		$body = $post->body;
@@ -87,7 +81,7 @@ CONTENT;
 				$body = str_replace($match, Utilities::link_to($matches['url'][$k]), $body);
 			}
 		}
-		$this->content .= "<h2>$post->title</h2>$menu $body $menu";
+		$this->content .= "<h2 class=\"h3 my-3\">$post->title</h2>$menu<div class=\"ck-content mb-3\">$body</div>$menu";
 	}
 
 	function new(array $get, array $post, array $files): void {
@@ -97,8 +91,9 @@ CONTENT;
 	function create(array $get, array $post, array $files): void {
 		$this->_validate($post, $files);
 		if (empty($this->_error_messages)) {
+			// Without an alias the post gets a dated slug; both live in url_alias (posts has no slug column).
 			$post['slug'] = $this->_now->format('Y/m/d') . '/' . Utilities::slugify($post['title']);
-			$post['url_alias'] = ($post['alias'] ?? '') ?: null;
+			$post['url_alias'] = ($post['alias'] ?? '') ?: $post['slug'];
 			$id = parent::_db_insert('posts', $post);
 			parent::_db_insert('post_permissions', ['post_id' => $id, 'role_id' => '1']);
 			$this->_alert = Alert::success(_('Post successfully created'));
@@ -133,46 +128,44 @@ CONTENT;
 
 	private function _form($get, $post, $action) {
 		$this->content .=
-		'<h2 class="navbar-form navbar-left">' . ngettext('Post', 'Posts', 1) . '</h2>
-		<div class="clearfix"></div>' .
+		$this->_page_header('file-lines', ngettext('Post', 'Posts', 1)) .
 		$this->_get_form_notification() .
 		'<form action="' . $action . '" method="POST" enctype="multipart/form-data" role="form">
 			<input type="hidden" name="id" value="' . $this->_param['id'] . '">
-			<div class="form-group">
-				<div class="col-sm' . ($this->_err('title') ? ' has-error error' : '') . '">
-					<label for="title" class="control-label">* ' . _('Title') . '</label>
+			<div class="mb-3">
+				<div class="col-sm' . ($this->_err('title') ? ' has-error' : '') . '">
+					<label for="title" class="col-form-label">* ' . _('Title') . '</label>
 				</div>
-				<div class="col-sm' . ($this->_err('title') ? ' has-error error' : '') . '">
+				<div class="col-sm' . ($this->_err('title') ? ' has-error' : '') . '">
 					<input type="text" class="form-control" id="title" name="title" placeholder="' . _('Title') . '" value="' . ($post['title'] ?? '') . '" size="140">
-					<span class="help-block' . ($this->_err('title') ? ' text-danger' : '') . '">' . $this->_err('title') . '</span>
+					<span class="form-text' . ($this->_err('title') ? ' text-danger' : '') . '">' . $this->_err('title') . '</span>
 				</div>
 			</div>
-			<div class="form-group">
-				<div class="col-sm' . ($this->_err('alias') ? ' has-error error' : '') . '">
-					<label for="alias" class="control-label">' . _('URL Alias') . '</label>
+			<div class="mb-3">
+				<div class="col-sm' . ($this->_err('alias') ? ' has-error' : '') . '">
+					<label for="alias" class="col-form-label">' . _('URL Alias') . '</label>
 				</div>
-				<div class="col-sm' . ($this->_err('alias') ? ' has-error error' : '') . '">
+				<div class="col-sm' . ($this->_err('alias') ? ' has-error' : '') . '">
 					<input type="text" class="form-control" id="alias" name="alias" placeholder="' . _('URL Alias') . '" value="' . ($post['alias'] ?? '') . '" size="140">
-					<span class="help-block' . ($this->_err('alias') ? ' text-danger' : '') . '">' . $this->_err('alias') . '</span>
+					<span class="form-text' . ($this->_err('alias') ? ' text-danger' : '') . '">' . $this->_err('alias') . '</span>
 				</div>
 			</div>
-			<div class="form-group">
-				<div class="col-sm' . ($this->_err('body') ? ' has-error error' : '') . '">
-					<label for="content" class="control-label">* ' . _('Body') . '</label>
+			<div class="mb-3">
+				<div class="col-sm' . ($this->_err('body') ? ' has-error' : '') . '">
+					<label for="content" class="col-form-label">* ' . _('Body') . '</label>
 				</div>
-				<div class="col-sm' . ($this->_err('body') ? ' has-error error' : '') . '">
-					<textarea id="content" name="body" class="form-control" placeholder="' . _('Body') . '">' . ($post['body'] ?? '') . '</textarea>
-					<span class="help-block' . ($this->_err('body') ? ' text-danger' : '') . '">' . $this->_err('body') . '</span>
+				<div class="col-sm' . ($this->_err('body') ? ' has-error' : '') . '">
+					<textarea id="content" name="body" class="form-control" rows="15" data-editor="ckeditor" placeholder="' . _('Body') . '">' . ($post['body'] ?? '') . '</textarea>
+					<span class="form-text' . ($this->_err('body') ? ' text-danger' : '') . '">' . $this->_err('body') . '</span>
 				</div>
 			</div>
-			<div class="form-group">
-				<button type="submit" class="btn btn-primary"><i class="fa fa-save">&nbsp;</i> Simpan</button>
-				<button type="reset" class="btn btn-danger"><i class="fa fa-undo">&nbsp;</i> Reset</button>
-				<a type="button" href="' . Utilities::link_to('posts') . '" class="btn btn-default"><i class="fa fa-step-backward">&nbsp;</i> ' . _('Back') . '</a>
+			<div class="mb-3">
+				<button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Simpan</button>
+				<button type="reset" class="btn btn-danger"><i class="fa-solid fa-rotate-left me-1" aria-hidden="true"></i>Reset</button>
+				<a href="' . Utilities::link_to('posts') . '" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>' . _('Back') . '</a>
 			</div>
 		</form>';
 
-		$this->javascript .= 'CKEDITOR.replace("content")';
 	}
 
 	private function _validate($post, $files) {
@@ -190,7 +183,7 @@ CONTENT;
 			$query .= 'url_alias = ?';
 			$param[] = $this->_param['alias'];
 		} else if ($this->_param['slug']) {
-			$query .= 'slug = ?';
+			$query .= 'url_alias = ?';
 			$param[] = $this->_param['slug'];
 		} else if ($this->_param['id']) {
 			$query .= 'id = ?';

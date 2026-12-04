@@ -18,15 +18,10 @@ class Users extends Application {
 		$this->_paginate($get, Utilities::link_to('users'), $params, 'id, full_name, age, "join", years, status, months_of_debt, debt, last_pay_period, paid');
 
 		$this->content .=
-			"<h2 class=\"navbar-form navbar-left\"><i class=\"fa fa-group\">&nbsp;</i> " . ngettext('User', 'Users', 2) . "</h2>
-			<form method=\"GET\" action=\"" . Utilities::link_to('users') . "\" class=\"navbar-form navbar-right\" role=\"search\" onsubmit=\"('" . _('ID / Name') . "'==$('[name=q]').val())&amp;&amp;$('[name=q]').val('')\">
-				<input type=\"text\" name=\"q\" value=\"" . htmlspecialchars($get['q'] ?? '') . "\" class=\"form-control\" placeholder=\"" . _('ID / Name') . "\">
-				<button type=\"submit\" class=\"btn btn-default\"><i class=\"fa fa-search\">&nbsp;</i> " . _('Search') . "</button>" .
-				($this->_allowed_to_access_link('Users', 'new') ? '<a type="button" href="' . Utilities::link_to('users/new') . '" class="btn btn-default"><i class="fa fa-user-plus">&nbsp;</i> ' . _('New') . '</a>' : '') .
-			"</form>
-			<div class=\"clearfix\"></div>
-			$this->_pagination
-			<table class=\"table table-striped table-hover table-condensed\">
+			$this->_page_header('users', ngettext('User', 'Users', 2), $this->_search_form(Utilities::link_to('users'), $get, _('ID / Name'),
+				$this->_allowed_to_access_link('Users', 'new') ? $this->_button_link(Utilities::link_to('users/new'), 'user-plus', _('New'), 'primary') : '')) .
+			"$this->_pagination
+			<div class=\"table-responsive\"><table class=\"table align-middle table-striped table-hover table-sm\">
 				<thead>
 					<tr>
 						<th class=\"text-center\">" . _('ID') . "</th>
@@ -36,6 +31,7 @@ class Users extends Application {
 						<th class=\"text-center\">" . _('Years of Membership') . "</th>
 						<th class=\"text-center\">" . _('Status') . "</th>
 						<th class=\"text-center\">" . _('Cash Status') . "</th>
+						<th class=\"text-center\">" . _('Photo') . "</th>
 						<th class=\"text-center\">#</th>
 					</tr>
 				</thead>
@@ -48,22 +44,21 @@ class Users extends Application {
 						<td class=\"text-center\">$id</td>
 						<td class=\"text-nowrap\">$row->full_name</td>
 						<td class=\"text-center\">$row->age</td>
-						<td class=\"text-right\">" . $this->_format_period($row->join) . "</td>
+						<td class=\"text-end\">" . $this->_format_period($row->join) . "</td>
 						<td class=\"text-center\">$row->years</td>
 						<td class=\"text-nowrap\">$row->status</td>
-						<td class=\"text-right text-nowrap\">" . ($row->debt ? sprintf(_('Debt') . ' ' . ngettext('%d Month', '%d Months', $row->months_of_debt) . ' ' . _('Since %s / %s'), $row->months_of_debt, $this->_format_period($row->last_pay_period ?: $row->join, 1), number_format((float) $row->debt)) : ($row->paid ? _('Paid') . ' ' . _('up to') . ' ' . $this->_format_period($row->last_pay_period) . ' / ' . number_format((float) $row->paid) : '')) . "</td>
-						<td><img src=\"/images/photos/" . (file_exists("images/photos/$id-sm.jpg") ? $id : 'anonymous') . "-sm.jpg\"></td>
+						<td class=\"text-end text-nowrap\">" . ($row->debt ? sprintf(_('Debt') . ' ' . ngettext('%d Month', '%d Months', $row->months_of_debt) . ' ' . _('Since %s / %s'), $row->months_of_debt, $this->_format_period($row->last_pay_period ?: $row->join, 1), number_format((float) $row->debt)) : ($row->paid ? _('Paid') . ' ' . _('up to') . ' ' . $this->_format_period($row->last_pay_period) . ' / ' . number_format((float) $row->paid) : '')) . "</td>
+						<td class=\"text-center\"><img class=\"img-thumbnail\" alt=\"\" loading=\"lazy\" src=\"/images/photos/" . (file_exists("images/photos/$id-sm.jpg") ? $id : 'anonymous') . "-sm.jpg\"></td>
 						<td class=\"text-center\">
-							<a type=\"button\" href=\"" . Utilities::link_to("users/$row->id") . "\" class=\"btn btn-info\"><i class=\"fa fa-angle-double-right\">&nbsp;</i> " . _('Show') . "</a>
+							<a href=\"" . Utilities::link_to("users/$row->id") . "\" class=\"btn btn-sm btn-outline-primary text-nowrap\"><i class=\"fa-solid fa-angles-right me-1\" aria-hidden=\"true\"></i>" . _('Show') . "</a>
 						</td>
 					</tr>";
 		}
 
 		$this->content .=<<<CONTENT
 				</tbody>
-			</table>
+			</table></div>
 			$this->_pagination
-			<div class="clearfix"></div>
 CONTENT;
 	}
 
@@ -75,69 +70,69 @@ CONTENT;
 		$pop = $this->_format_period($user->permanent) ?: '-';
 		$this->content .=
 			$this->_get_form_notification() .
-			"<table class=\"table table-striped table-hover table-condensed\">
+			"<div class=\"table-responsive\"><table class=\"table align-middle table-striped table-hover table-sm\">
 				<tbody>
 					<tr>
-						<td class=\"text-right\" style=\"vertical-align:middle\">&nbsp;</td>
-						<td><img src=\"/images/photos/" . (file_exists("images/photos/$id-sm.jpg") ? $id : 'anonymous') . "-md.jpg\" alt=\"$user->full_name\"></td>
+						<td class=\"text-end\" style=\"vertical-align:middle\">&nbsp;</td>
+						<td><img class=\"img-thumbnail\" src=\"/images/photos/" . (file_exists("images/photos/$id-sm.jpg") ? $id : 'anonymous') . "-md.jpg\" alt=\"$user->full_name\"></td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('ID') . "</td>
+						<td class=\"text-end\">" . _('ID') . "</td>
 						<td>$id</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\" style=\"vertical-align:middle\">" . _('Name') . ' / ' . _('Alias') . "</td>
+						<td class=\"text-end\" style=\"vertical-align:middle\">" . _('Name') . ' / ' . _('Alias') . "</td>
 						<td>$user->full_name / $user->alias</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('Place of Birth') . ' / ' . _('Date of Birth') . "</td>
+						<td class=\"text-end\">" . _('Place of Birth') . ' / ' . _('Date of Birth') . "</td>
 						<td>$user->pob / $dob</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('Age'). "</td>
+						<td class=\"text-end\">" . _('Age'). "</td>
 						<td>$user->age Tahun</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('KTP') . ' / ' . _('SIM') . ' / ' . _('NISN') . "</td>
+						<td class=\"text-end\">" . _('KTP') . ' / ' . _('SIM') . ' / ' . _('NISN') . "</td>
 						<td>$user->ktp_sim</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('Occupation') . "</td>
+						<td class=\"text-end\">" . _('Occupation') . "</td>
 						<td>$user->occupation</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('Address') . "</td>
+						<td class=\"text-end\">" . _('Address') . "</td>
 						<td>$user->full_address</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('Email') . "</td>
+						<td class=\"text-end\">" . _('Email') . "</td>
 						<td>$user->email</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('Mobile Phone') . "</td>
+						<td class=\"text-end\">" . _('Mobile Phone') . "</td>
 						<td>$user->phone</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('Forbiscom User ID') . "</td>
+						<td class=\"text-end\">" . _('Forbiscom User ID') . "</td>
 						<td>$user->forbiscom_id</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('Join') . ' / ' . _('Permanent') . "</td>
+						<td class=\"text-end\">" . _('Join') . ' / ' . _('Permanent') . "</td>
 						<td>$poj / $pop</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . _('Cash Status') . "</td>
+						<td class=\"text-end\">" . _('Cash Status') . "</td>
 						<td>" . ($user->debt ? _('Debt') . ' ' . sprintf(ngettext('%d Month', '%d Months', $user->months_of_debt), $user->months_of_debt) . ' ' . sprintf(_('Since %s / %s'), $this->_format_period($user->last_pay_period ?: $user->join, 1), number_format((float) $user->debt)) : _('Paid') . ' ' . _('up to') . ' ' . $this->_format_period($user->last_pay_period) . ' / ' . number_format((float) $user->paid)) . "</td>
 					</tr>
 					<tr>
-						<td class=\"text-right\">" . ngettext('Role', 'Roles', 1) . "</td>
+						<td class=\"text-end\">" . ngettext('Role', 'Roles', 1) . "</td>
 						<td>$user->role</td>
 					</tr>
 				</tbody>
-			</table>
-			<div class=\"form-group\">" .
-				($this->_allowed_to_access_link('Users', 'edit') ? "<a type=\"button\" href=\"" . Utilities::link_to("users/$user->id/edit") . "\" class=\"btn btn-primary\"><i class=\"fa fa-edit\">&nbsp;</i> " . _('Edit') . "</a>" : '') .
-				"<a type=\"button\" href=\"" . Utilities::link_to('users') . "\" class=\"btn btn-default\"><i class=\"fa fa-step-backward\">&nbsp;</i> " . _('Back') . "</a>
+			</table></div>
+			<div class=\"mb-3\">" .
+				($this->_allowed_to_access_link('Users', 'edit') ? "<a href=\"" . Utilities::link_to("users/$user->id/edit") . "\" class=\"btn btn-primary\"><i class=\"fa-solid fa-pen-to-square me-1\" aria-hidden=\"true\"></i>" . _('Edit') . "</a>" : '') .
+				"<a href=\"" . Utilities::link_to('users') . "\" class=\"btn btn-outline-secondary\"><i class=\"fa-solid fa-arrow-left me-1\" aria-hidden=\"true\"></i>" . _('Back') . "</a>
 			</div>";
 	}
 
@@ -207,149 +202,148 @@ CONTENT;
 	private function _form($get, $post, $action) {
 		$id = Utilities::pad_id($this->_param['id']);
 		$this->content .=
-		'<h2 class="navbar-form navbar-left"><i class="fa fa-' . ($this->_param['id'] ? 'user' : 'user-plus') . '">&nbsp;</i> ' . _('User') . '</h2>
-		<div class="clearfix"></div>' .
+		$this->_page_header($this->_param['id'] ? 'user-pen' : 'user-plus', _('User')) .
 		$this->_get_form_notification() .
 		'<form action="' . $action . '" method="POST" enctype="multipart/form-data" role="form">
 			<input type="hidden" name="id" value="' . $this->_param['id'] . '">
-			<div class="row form-inline">
+			<div class="row g-2 mb-2">
 				<div class="col-sm-2">&nbsp;</div>
 				<div class="col-sm-2">
-					<img src="/images/photos/' . (file_exists("images/photos/{$id}-sm.jpg") ? $id : 'anonymous') . '-sm.jpg">
+					<img class="img-thumbnail" src="/images/photos/' . (file_exists("images/photos/{$id}-sm.jpg") ? $id : 'anonymous') . '-sm.jpg">
 				</div>
 			</div>
-			<div class="row form-inline">
+			<div class="row g-2 mb-2">
 				<div class="col-sm-2">
-					<label for="name" class="control-label">* ' . _('Name') . '</label>
+					<label for="name" class="col-form-label">* ' . _('Name') . '</label>
 				</div>
-				<div class="col-sm-2' . ($this->_err('first') ? ' has-error error' : '') . '">
+				<div class="col-sm-2' . ($this->_err('first') ? ' has-error' : '') . '">
 					<input id="first" name="first" type="text" value="' . ($post['first'] ?? '') . '" class="form-control" placeholder="' . _('First') . '">
-					<span class="help-block' . ($this->_err('first') ? ' text-danger' : '') . '">' . _('First') . ' ' . $this->_err('first') . '</span>
+					<span class="form-text' . ($this->_err('first') ? ' text-danger' : '') . '">' . _('First') . ' ' . $this->_err('first') . '</span>
 				</div>
-				<div class="col-sm-2' . ($this->_err('middle') ? ' has-error error' : '') . '">
+				<div class="col-sm-2' . ($this->_err('middle') ? ' has-error' : '') . '">
 					<input id="middle" name="middle" type="text" value="' . ($post['middle'] ?? '') . '" class="form-control" placeholder="' . _('Middle') . '">
-					<span class="help-block' . ($this->_err('middle') ? ' text-danger' : '') . '">' . _('Middle') . ' ' . $this->_err('middle') . '</span>
+					<span class="form-text' . ($this->_err('middle') ? ' text-danger' : '') . '">' . _('Middle') . ' ' . $this->_err('middle') . '</span>
 				</div>
-				<div class="col-sm-2' . ($this->_err('last') ? ' has-error error' : '') . '">
+				<div class="col-sm-2' . ($this->_err('last') ? ' has-error' : '') . '">
 					<input id="last" name="last" type="text" value="' . ($post['last'] ?? '') . '" class="form-control" placeholder="' . _('Last') . '">
-					<span class="help-block' . ($this->_err('last') ? ' text-danger' : '') . '">' . _('Last') . ' ' . $this->_err('middle') . '</span>
+					<span class="form-text' . ($this->_err('last') ? ' text-danger' : '') . '">' . _('Last') . ' ' . $this->_err('last') . '</span>
 				</div>
-				<div class="col-sm-2' . ($this->_err('alias') ? ' has-error error' : '') . '">
+				<div class="col-sm-2' . ($this->_err('alias') ? ' has-error' : '') . '">
 					<input id="alias" name="alias" type="text" value="' . ($post['alias'] ?? '') . '" class="form-control" placeholder="' . _('Alias') . '">
-					<span class="help-block' . ($this->_err('alias') ? ' text-danger' : '') . '">' . _('Alias') . ' ' . $this->_err('alias') . '</span>
+					<span class="form-text' . ($this->_err('alias') ? ' text-danger' : '') . '">' . _('Alias') . ' ' . $this->_err('alias') . '</span>
 				</div>
 			</div>
-			<div class="row form-inline">
+			<div class="row g-2 mb-2">
 				<div class="col-sm-2">
-					<label for="birth" class="control-label">* ' . _('Place of Birth') . ' / ' . _('Date of Birth') . '</label>
+					<label for="birth" class="col-form-label">* ' . _('Place of Birth') . ' / ' . _('Date of Birth') . '</label>
 				</div>
-				<div class="col-sm-2' . ($this->_err('pob') ? ' has-error error' : '') . '">
+				<div class="col-sm-2' . ($this->_err('pob') ? ' has-error' : '') . '">
 					<input id="pob" name="pob" type="text" value="' . ($post['pob'] ?? '') . '" class="form-control" placeholder="' . _('Place of Birth') . '">
-					<span class="help-block' . ($this->_err('pob') ? ' text-danger' : '') . '">' . _('Place of Birth') . ' ' . $this->_err('pob') . '</span>
+					<span class="form-text' . ($this->_err('pob') ? ' text-danger' : '') . '">' . _('Place of Birth') . ' ' . $this->_err('pob') . '</span>
 				</div>
-				<div class="col-sm-6' . ($this->_err('dob') ? ' has-error error' : '') . '">
-					<select class="form-control" id="dob_day" name="dob[day]">
+				<div class="col-sm-6' . ($this->_err('dob') ? ' has-error' : '') . '">
+					<div class="d-flex gap-2 align-items-center"><select class="form-select w-auto" id="dob_day" name="dob[day]">
 						<option value="">&raquo;</option>';
 					foreach (range(1, 31) as $i) {
 						$d = sprintf('%02d', $i);
 						$this->content .= '<option value="' . $d . '"' . ($d == ($post['dob']['day'] ?? '') ? ' selected' : '') . '>' . $d . '</option>';
 					}
 					$this->content .= '
-					</select> - <select class="form-control" id="dob_month" name="dob[month]">
+					</select> - <select class="form-select w-auto" id="dob_month" name="dob[month]">
 						<option value="">&raquo;</option>';
 					foreach ($this->_month_names() as $m => $v) {
 						$this->content .= '<option value="' . $m . '"' . ($m == ($post['dob']['month'] ?? '') ? ' selected' : '') . '>' . $v . '</option>';
 					}
 					$this->content .= '
-					</select> - <select class="form-control" id="dob_year" name="dob[year]">
+					</select> - <select class="form-select w-auto" id="dob_year" name="dob[year]">
 						<option value="">&raquo;</option>';
 					foreach (range(1970, $this->_now->format('Y') - 10) as $i) {
 						$this->content .= '<option value="' . $i . '"' . ($i == ($post['dob']['year'] ?? '') ? ' selected' : '') . '>' . $i . '</option>';
 					}
 					$this->content .= '
-					</select>
-					<span class="help-block' . ($this->_err('dob') ? ' text-danger' : '') . '">' . _('Date of Birth') . ' ' . $this->_err('dob') . '</span>
+					</select></div>
+					<span class="form-text' . ($this->_err('dob') ? ' text-danger' : '') . '">' . _('Date of Birth') . ' ' . $this->_err('dob') . '</span>
 				</div>
 			</div>
-			<div class="row form-inline">
+			<div class="row g-2 mb-2">
 				<div class="col-sm-2">
-					<label for="ktp_sim" class="control-label">* ' . _('KTP') . ' / ' . _('SIM') . ' / ' . _('NISN') . '</label>
+					<label for="ktp_sim" class="col-form-label">* ' . _('KTP') . ' / ' . _('SIM') . ' / ' . _('NISN') . '</label>
 				</div>
-				<div class="col-sm-2' . ($this->_err('ktp_sim') ? ' has-error error' : '') . '">
+				<div class="col-sm-2' . ($this->_err('ktp_sim') ? ' has-error' : '') . '">
 					<input id="ktp_sim" name="ktp_sim" type="text" value="' . ($post['ktp_sim'] ?? '') . '" class="form-control" placeholder="' . _('KTP') . ' / ' . _('SIM') . ' / ' . _('NISN') . '">
-					<span class="help-block' . ($this->_err('ktp_sim') ? ' text-danger' : '') . '">' . $this->_err('pob') . '</span>
+					<span class="form-text' . ($this->_err('ktp_sim') ? ' text-danger' : '') . '">' . $this->_err('pob') . '</span>
 				</div>
 			</div>
-			<div class="row form-inline">
+			<div class="row g-2 mb-2">
 				<div class="col-sm-2">
-					<label for="occupation" class="control-label">* ' . _('Occupation') . '</label>
+					<label for="occupation" class="col-form-label">* ' . _('Occupation') . '</label>
 				</div>
-				<div class="col-sm-2' . ($this->_err('occupation') ? ' has-error error' : '') . '">
+				<div class="col-sm-2' . ($this->_err('occupation') ? ' has-error' : '') . '">
 					<input id="occupation" name="occupation" type="text" value="' . ($post['occupation'] ?? '') . '" class="form-control" placeholder="' . _('Occupation') . '">
-					<span class="help-block' . ($this->_err('occupation') ? ' text-danger' : '') . '">' . $this->_err('pob') . '</span>
+					<span class="form-text' . ($this->_err('occupation') ? ' text-danger' : '') . '">' . $this->_err('pob') . '</span>
 				</div>
 			</div>
-			<div class="row form-inline">
+			<div class="row g-2 mb-2">
 				<div class="col-sm-2">
-					<label for="address" class="control-label">* ' . _('Address'). '</label>
+					<label for="address" class="col-form-label">* ' . _('Address'). '</label>
 				</div>
-				<div class="col-sm-2' . ($this->_err('address') ? ' has-error error' : '') . '">
+				<div class="col-sm-2' . ($this->_err('address') ? ' has-error' : '') . '">
 					<input id="address" name="address" type="text" value="' . ($post['address'] ?? '') . '" class="form-control" placeholder="' . _('Address'). '">
-					<span class="help-block' . ($this->_err('address') ? ' text-danger' : '') . '">' . _('Address') . ' ' . $this->_err('address') . '</span>
+					<span class="form-text' . ($this->_err('address') ? ' text-danger' : '') . '">' . _('Address') . ' ' . $this->_err('address') . '</span>
 				</div>
-				<div class="col-sm-2' . ($this->_err('city') ? ' has-error error' : '') . '">
+				<div class="col-sm-2' . ($this->_err('city') ? ' has-error' : '') . '">
 					<input id="city" name="city" type="text" value="' . ($post['city'] ?? '') . '" class="form-control" placeholder="' . _('City') . '">
-					<span class="help-block' . ($this->_err('city') ? ' text-danger' : '') . '">' . _('City') . ' ' . $this->_err('city') . '</span>
+					<span class="form-text' . ($this->_err('city') ? ' text-danger' : '') . '">' . _('City') . ' ' . $this->_err('city') . '</span>
 				</div>
-				<div class="col-sm-2' . ($this->_err('province') ? ' has-error error' : '') . '">
+				<div class="col-sm-2' . ($this->_err('province') ? ' has-error' : '') . '">
 					<input id="province" name="province" type="text" value="' . ($post['province'] ?? '') . '" class="form-control" placeholder="' . _('Province') . '">
-					<span class="help-block' . ($this->_err('province') ? ' text-danger' : '') . '">' . _('Province') . ' ' . $this->_err('province') . '</span>
+					<span class="form-text' . ($this->_err('province') ? ' text-danger' : '') . '">' . _('Province') . ' ' . $this->_err('province') . '</span>
 				</div>
 			</div>
-			<div class="row form-inline">
+			<div class="row g-2 mb-2">
 				<div class="col-sm-2">
-					<label for="email" class="control-label">* ' . _('Email') . ' / ' . _('Mobile Phone') . ' / ' . _('Forbiscom ID') . '</label>
+					<label for="email" class="col-form-label">* ' . _('Email') . ' / ' . _('Mobile Phone') . ' / ' . _('Forbiscom ID') . '</label>
 				</div>
-				<div class="col-sm-2' . ($this->_err('email') ? ' has-error error' : '') . '">
+				<div class="col-sm-2' . ($this->_err('email') ? ' has-error' : '') . '">
 					<input id="email" name="email" type="text" value="' . ($post['email'] ?? '') . '" class="form-control" placeholder="' . _('Email') . '">
-					<span class="help-block' . ($this->_err('email') ? ' text-danger' : '') . '">' . _('Email') . ' ' . $this->_err('email') . '</span>
+					<span class="form-text' . ($this->_err('email') ? ' text-danger' : '') . '">' . _('Email') . ' ' . $this->_err('email') . '</span>
 				</div>
-				<div class="col-sm-2' . ($this->_err('phone') ? ' has-error error' : '') . '">
+				<div class="col-sm-2' . ($this->_err('phone') ? ' has-error' : '') . '">
 					<input id="phone" name="phone" type="text" value="' . ($post['phone'] ?? '') . '" class="form-control" placeholder="' . _('Mobile Phone') . '">
-					<span class="help-block' . ($this->_err('phone') ? ' text-danger' : '') . '">' . _('Mobile Phone') . ' ' . $this->_err('phone') . '</span>
+					<span class="form-text' . ($this->_err('phone') ? ' text-danger' : '') . '">' . _('Mobile Phone') . ' ' . $this->_err('phone') . '</span>
 				</div>
-				<div class="col-sm-2' . ($this->_err('forbiscom_id') ? ' has-error error' : '') . '">
+				<div class="col-sm-2' . ($this->_err('forbiscom_id') ? ' has-error' : '') . '">
 					<input id="forbiscom_id" name="forbiscom_id" type="text" value="' . ($post['forbiscom_id'] ?? '') . '" class="form-control" placeholder="' . _('Forbiscom User ID') . '">
-					<span class="help-block' . ($this->_err('forbiscom_id') ? ' text-danger' : '') . '">' . _('Forbiscom User ID') . ' ' . $this->_err('forbiscom_id') . '</span>
+					<span class="form-text' . ($this->_err('forbiscom_id') ? ' text-danger' : '') . '">' . _('Forbiscom User ID') . ' ' . $this->_err('forbiscom_id') . '</span>
 				</div>
 			</div>
-			<div class="row form-inline">
+			<div class="row g-2 mb-2">
 				<div class="col-sm-2">
-					<label for="photo" class="control-label">* ' . _('Photo') . '</label>
+					<label for="photo" class="col-form-label">* ' . _('Photo') . '</label>
 				</div>
-				<div class="col-sm-2' . ($this->_err('photo') ? ' has-error error' : '') . '">
+				<div class="col-sm-2' . ($this->_err('photo') ? ' has-error' : '') . '">
 					<input id="photo" name="photo" type="file">
-					<span class="help-block' . ($this->_err('photo') ? ' text-danger' : '') . '">' . $this->_err('photo') . '</span>
+					<span class="form-text' . ($this->_err('photo') ? ' text-danger' : '') . '">' . $this->_err('photo') . '</span>
 				</div>
 			</div>
-			<div class="row form-inline">
+			<div class="row g-2 mb-2">
 				<div class="col-sm-2">
-					<label for="role" class="control-label">* ' . _('Role') . '</label>
+					<label for="role" class="col-form-label">* ' . _('Role') . '</label>
 				</div>
-				<div class="col-sm-2' . ($this->_err('role_id') ? ' has-error error' : '') . '">';
+				<div class="col-sm-2' . ($this->_err('role_id') ? ' has-error' : '') . '">';
 				foreach ($this->_db->query("SELECT id, name FROM roles WHERE name <> 'Anonymous'") as $row) {
-					$this->content .= '<div class="radio"><label><input type="radio" name="role_id" value="' . $row['id'] . '"' . ($row['id'] == ($post['role_id'] ?? '') ? ' checked' : '') . '> ' . $row['name'] . '</label></div><br>';
+					$this->content .= '<div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="role_id" id="role_' . $row['id'] . '" value="' . $row['id'] . '"' . ($row['id'] == ($post['role_id'] ?? '') ? ' checked' : '') . '><label class="form-check-label" for="role_' . $row['id'] . '">' . $row['name'] . '</label></div>';
 				}
 				$this->content .=
-					'<span class="help-block' . ($this->_err('role_id') ? ' text-danger' : '') . '">' . $this->_err('role_id') . '</span>
+					'<span class="form-text' . ($this->_err('role_id') ? ' text-danger' : '') . '">' . $this->_err('role_id') . '</span>
 				</div>
 			</div>
-			<div class="row form-inline">
+			<div class="row g-2 mb-2">
 				<div class="col-sm-2">
-					<label for="period" class="control-label">* ' . _('Join') . ' / ' . _('Permanent') . ' / ' . _('Resign') . '</label>
+					<label for="period" class="col-form-label">* ' . _('Join') . ' / ' . _('Permanent') . ' / ' . _('Resign') . '</label>
 				</div>
-				<div class="col-sm-2' . ($this->_err('join') ? ' has-error error' : '') . '">
-					<select id="join" name="join" class="form-control text-right">';
+				<div class="col-sm-2' . ($this->_err('join') ? ' has-error' : '') . '">
+					<select id="join" name="join" class="form-select text-end">';
 					$current_period = $this->_now->format('Ym');
 					foreach ($this->_select_period_options as $k => $v) {
 						if ($k > $current_period) {
@@ -359,10 +353,10 @@ CONTENT;
 					}
 					$this->content .= '
 					</select>
-					<span class="help-block' . ($this->_err('join') ? ' text-danger' : '') . '">' . _('Join') . ' ' . $this->_err('join') . '</span>
+					<span class="form-text' . ($this->_err('join') ? ' text-danger' : '') . '">' . _('Join') . ' ' . $this->_err('join') . '</span>
 				</div>
-				<div class="col-sm-2' . ($this->_err('permanent') ? ' has-error error' : '') . '">
-					<select id="permanent" name="permanent" class="form-control text-right">';
+				<div class="col-sm-2' . ($this->_err('permanent') ? ' has-error' : '') . '">
+					<select id="permanent" name="permanent" class="form-select text-end">';
 
 					foreach ($this->_select_period_options as $k => $v) {
 						if ($k > $current_period) {
@@ -373,10 +367,10 @@ CONTENT;
 
 					$this->content .= '
 					</select>
-					<span class="help-block' . ($this->_err('permanent') ? ' text-danger' : '') . '">' . _('Permanent') . ' ' . $this->_err('permanent') . '</span>
+					<span class="form-text' . ($this->_err('permanent') ? ' text-danger' : '') . '">' . _('Permanent') . ' ' . $this->_err('permanent') . '</span>
 				</div>
-				<div class="col-sm-2' . ($this->_err('resign') ? ' has-error error' : '') . '">
-					<select id="resign" name="resign" class="form-control text-right">';
+				<div class="col-sm-2' . ($this->_err('resign') ? ' has-error' : '') . '">
+					<select id="resign" name="resign" class="form-select text-end">';
 
 					foreach ($this->_select_period_options as $k => $v) {
 						if ($k > $current_period) {
@@ -387,13 +381,13 @@ CONTENT;
 
 					$this->content .= '
 					</select>
-					<span class="help-block' . ($this->_err('resign') ? ' text-danger' : '') . '">' . _('Resign') . ' ' . $this->_err('resign') . '</span>
+					<span class="form-text' . ($this->_err('resign') ? ' text-danger' : '') . '">' . _('Resign') . ' ' . $this->_err('resign') . '</span>
 				</div>
 			</div>
-			<div class="form-group">
-				<button type="submit" class="btn btn-primary"><i class="fa fa-save">&nbsp;</i> Simpan</button>
-				<button type="reset" class="btn btn-danger"><i class="fa fa-undo">&nbsp;</i> Reset</button>
-				<a type="button" href="' . Utilities::link_to('users') . '" class="btn btn-default"><i class="fa fa-step-backward">&nbsp;</i> ' . _('Back') . '</a>
+			<div class="mb-3">
+				<button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Simpan</button>
+				<button type="reset" class="btn btn-danger"><i class="fa-solid fa-rotate-left me-1" aria-hidden="true"></i>Reset</button>
+				<a href="' . Utilities::link_to('users') . '" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>' . _('Back') . '</a>
 			</div>
 		</form>';
 	}
